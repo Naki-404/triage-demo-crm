@@ -105,11 +105,9 @@ class DashboardOut(BaseModel):
 
 
 def _month_start(d: date, back: int = 0) -> date:
-    year, month = d.year, d.month - back
-    while month <= 0:
-        month += 12
-        year -= 1
-    return date(year, month, 1)
+    # back < 0 means a later month (the end of the current period): December + 1 is January of the next year
+    year, month = divmod(d.year * 12 + d.month - 1 - back, 12)
+    return date(year, month + 1, 1)
 
 
 def _payment_rows(rows) -> list[PaymentRow]:

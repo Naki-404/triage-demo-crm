@@ -91,3 +91,14 @@ def test_demo_has_nothing_in_the_future_and_can_be_reset(client, db_session):
     assert all(c.created_at <= now for c in db_session.query(Client))
     assert reset(db_session) == DEMO_CLIENTS
     assert db_session.query(Client).filter(Client.meta_json.isnot(None)).count() == 0
+
+
+def test_month_start_rolls_over_the_year():
+    from datetime import date
+
+    from app.routers.reports import _month_start
+
+    assert _month_start(date(2026, 12, 3), -1) == date(2027, 1, 1)  # end of the December period
+    assert _month_start(date(2026, 12, 3)) == date(2026, 12, 1)
+    assert _month_start(date(2026, 1, 15), 1) == date(2025, 12, 1)
+    assert _month_start(date(2026, 3, 1), 14) == date(2025, 1, 1)
