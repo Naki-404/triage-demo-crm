@@ -1,0 +1,20 @@
+{
+  "seed": 42,
+  "stratify": "original label (15 classes)",
+  "ratios": [
+    0.7,
+    0.15,
+    0.15
+  ],
+  "raw_rows": 2830743,
+  "rows_after_dedup": 2199160,
+  "row_id": "position in the concatenation of the eight CSV files in the order of dlc.data.FILES",
+  "sha256": {
+    "train": "a1ad07f9dbe4c176603ba70bb86c9c2a6768d3c58c0405d42e8466c393df525c",
+    "val": "0154e7be852e96fcb98db75a42d54face0f658fb985f7b61d3fd9a63e10055d4",
+    "test": "a52e31fe5e75891beb4a7b1ac101a8d27110d4f75804f89df8be0f58bcc5d378"
+  },
+  "sklearn": "1.10.0",
+  "pandas": "3.1.2",
+  "numpy": "2.5.5"
+}

@@ -1,0 +1,56 @@
+{
+  "generated_at": "2026-12-18T09:58:52+00:00",
+  "data": {
+    "raw_rows": 2830743,
+    "exact_duplicates_removed": 630961,
+    "rows_after_exact_dedup": 2199782,
+    "conflicting_vectors": 311,
+    "conflicting_rows_dropped": 622,
+    "rows_after_dedup": 2199160,
+    "feature_columns_raw": 78,
+    "feature_columns_clean": 72,
+    "feature_columns_model": 64,
+    "constant_removed": [
+      "Bwd Avg Bulk Rate",
+      "Bwd Avg Bytes/Bulk",
+      "Bwd Avg Packets/Bulk",
+      "Bwd PSH Flags",
+      "Bwd URG Flags",
+      "Fwd Avg Bulk Rate",
+      "Fwd Avg Bytes/Bulk",
+      "Fwd Avg Packets/Bulk"
+    ],
+    "sizes": [
+      {
+        "split": "train",
+        "rows": 1539412,
+        "share_%": 70.0,
+        "attack": 235325,
+        "benign": 1304087,
+        "attack_%": 15.287
+      },
+      {
+        "split": "val",
+        "rows": 329874,
+        "share_%": 15.0,
+        "attack": 50427,
+        "benign": 279447,
+        "attack_%": 15.287
+      },
+      {
+        "split": "test",
+        "rows": 329874,
+        "share_%": 15.0,
+        "attack": 50427,
+        "benign": 279447,
+        "attack_%": 15.287
+      }
+    ],
+    "overlap": {
+      "train & val": 0,
+      "train & test": 0,
+      "val & test": 0
+    },
+    "seed": 42
+  }
+}

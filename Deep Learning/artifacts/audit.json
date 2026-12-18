@@ -1,0 +1,109 @@
+{
+  "generated_at": "2026-12-18T09:46:01+00:00",
+  "data": {
+    "rows": 2830743,
+    "features": 78,
+    "label_counts": {
+      "BENIGN": 2273097,
+      "DoS Hulk": 231073,
+      "PortScan": 158930,
+      "DDoS": 128027,
+      "DoS GoldenEye": 10293,
+      "FTP-Patator": 7938,
+      "SSH-Patator": 5897,
+      "DoS slowloris": 5796,
+      "DoS Slowhttptest": 5499,
+      "Bot": 1966,
+      "Web Attack \ufffd Brute Force": 1507,
+      "Web Attack \ufffd XSS": 652,
+      "Infiltration": 36,
+      "Web Attack \ufffd Sql Injection": 21,
+      "Heartbleed": 11
+    },
+    "exact_duplicates": 331200,
+    "conflicting_vectors": 719,
+    "conflicting_rows": 7144,
+    "cross_day_vectors": 46579,
+    "invalid_rows": 2867,
+    "negative_rows": 1444427,
+    "constant_columns": [
+      "Bwd PSH Flags",
+      "Bwd URG Flags",
+      "Fwd Avg Bytes/Bulk",
+      "Fwd Avg Packets/Bulk",
+      "Fwd Avg Bulk Rate",
+      "Bwd Avg Bytes/Bulk",
+      "Bwd Avg Packets/Bulk",
+      "Bwd Avg Bulk Rate"
+    ],
+    "identical_copies": [
+      "Subflow Fwd Packets",
+      "Subflow Bwd Packets",
+      "Avg Fwd Segment Size",
+      "Avg Bwd Segment Size",
+      "SYN Flag Count",
+      "CWE Flag Count",
+      "Fwd Header Length.1"
+    ],
+    "negative_rows_sentinel_only": 1441501,
+    "negative_rows_other": 2926,
+    "broken_label_rows": 2180,
+    "table": [
+      {
+        "Finding": "Size",
+        "Result": "2,830,743 rows, 78 features (+ day, label)",
+        "Conclusion": "Large enough to need float32; about 1 GB in memory."
+      },
+      {
+        "Finding": "Label classes",
+        "Result": "15 raw labels; BENIGN 80.30 %",
+        "Conclusion": "Strong imbalance; rare classes have few rows, so per-attack results need counts."
+      },
+      {
+        "Finding": "Exact duplicate rows",
+        "Result": "331,200 (11.70 %)",
+        "Conclusion": "Must be removed before splitting, otherwise copies land on both sides."
+      },
+      {
+        "Finding": "Duplicates across days",
+        "Result": "46,579 feature vectors occur on more than one day",
+        "Conclusion": "Day-wise splits are not independent either."
+      },
+      {
+        "Finding": "Conflicting duplicates",
+        "Result": "719 vectors, 7,144 rows",
+        "Conclusion": "Same input with different labels: no model can be right; handle explicitly."
+      },
+      {
+        "Finding": "NaN / Infinity",
+        "Result": "2,867 rows in 2 columns (Flow Bytes/s, Flow Packets/s)",
+        "Conclusion": "Needs imputation fitted on train only, or removal."
+      },
+      {
+        "Finding": "Negative values",
+        "Result": "1,444,427 rows in 13 columns; 1,441,501 only in Init_Win_bytes_* (-1 sentinel), 2,926 rows in 11 other columns",
+        "Conclusion": "Impossible for these features. -1 in Init_Win_bytes_* is a sentinel (clip or flag, do not drop rows); the rest are flow-meter errors."
+      },
+      {
+        "Finding": "Constant columns",
+        "Result": "8: Bwd PSH Flags, Bwd URG Flags, Fwd Avg Bytes/Bulk, Fwd Avg Packets/Bulk, Fwd Avg Bulk Rate, Bwd Avg Bytes/Bulk, Bwd Avg Packets/Bulk, Bwd Avg Bulk Rate",
+        "Conclusion": "Carry no information; remove."
+      },
+      {
+        "Finding": "Identical columns",
+        "Result": "7 copies among non-constant columns: Subflow Fwd Packets, Subflow Bwd Packets, Avg Fwd Segment Size, Avg Bwd Segment Size, SYN Flag Count, CWE Flag Count, Fwd Header Length.1",
+        "Conclusion": "Redundant; remove before deduplication."
+      },
+      {
+        "Finding": "Label strings",
+        "Result": "3 web-attack labels contain U+FFFD, 2,180 rows",
+        "Conclusion": "The dash is lost for good; rewrite the three labels by hand to clean strings."
+      },
+      {
+        "Finding": "Port as a feature",
+        "Result": "53805 distinct ports; top-10 hold 76.3 % of flows",
+        "Conclusion": "A model can learn the port instead of the behaviour; decide in Task 2."
+      }
+    ]
+  }
+}
