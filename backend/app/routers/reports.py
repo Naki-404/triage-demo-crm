@@ -27,6 +27,7 @@ from ..models import (
     InstallmentStatus,
     Payment,
     PaymentStatus,
+    Refund,
     User,
     UserRole,
     utcnow,
@@ -75,6 +76,7 @@ class PaymentRow(BaseModel):
     card_last4: str | None
     paid_at: datetime | None
     created_at: datetime
+    refunded_kzt: Decimal = Decimal("0")
 
 
 class DueRow(BaseModel):
@@ -105,16 +107,20 @@ class DashboardOut(BaseModel):
 
 
 def _month_start(d: date, back: int = 0) -> date:
+    """First day of the month `back` months before `d`. A negative `back` moves forward, so
+    `_month_start(date(2026, 12, 2), -1)` is January 2027 and not an invalid month 13."""
     year, month = d.year, d.month - back
-    while month <= 0:
-        month += 12
-        year -= 1
+    year += (month - 1) // 12
+    month = (month - 1) % 12 + 1
     return date(year, month, 1)
 
 
-def _payment_rows(rows) -> list[PaymentRow]:
+def _payment_rows(db: Session, rows) -> list[PaymentRow]:
+    ids = [p.id for p, _, _ in rows]
+    refunded = dict(db.query(Refund.payment_id, func.sum(Refund.amount_kzt)).filter(Refund.payment_id.in_(ids)).group_by(Refund.payment_id).all()) if ids else {}
     return [PaymentRow(id=p.id, contract_id=c.id, contract_number=c.number, client_id=cl.id, client_name=cl.name, amount_kzt=p.amount_kzt,
-                       status=p.status, card_last4=p.card_last4, paid_at=p.paid_at, created_at=p.created_at) for p, c, cl in rows]
+                       status=p.status, card_last4=p.card_last4, paid_at=p.paid_at, created_at=p.created_at,
+                       refunded_kzt=Decimal(refunded.get(p.id) or 0)) for p, c, cl in rows]
 
 
 def _due_rows(rows, today: date) -> list[DueRow]:
@@ -155,7 +161,7 @@ def dashboard(db: Session = Depends(get_db), user: User = Depends(ANY_ROLE)):
         overdue_kzt=Decimal(overdue.with_entities(func.coalesce(func.sum(Installment.amount_kzt), 0)).scalar()),
         revenue_by_month=months,
         top_courses=[CourseCount(code=c, title=t, enrollments=n) for c, t, n in top],
-        recent_payments=_payment_rows(recent),
+        recent_payments=_payment_rows(db, recent),
         upcoming=_due_rows(upcoming, today),
     )
 
@@ -207,9 +213,7 @@ class ContractDetail(ContractRow):
 
 
 def _paid_sum(db: Session, contract_id: int) -> Decimal:
-    value = db.query(func.coalesce(func.sum(Payment.amount_kzt), 0)).filter(
-        Payment.contract_id == contract_id, Payment.status == PaymentStatus.paid).scalar()
-    return Decimal(value)
+    return payment_service.net_paid(db, contract_id)
 
 
 def _contract_row(db: Session, contract: Contract, client: Client, today: date) -> ContractRow:
@@ -270,7 +274,7 @@ def contract_detail(contract_id: int, db: Session = Depends(get_db), user: User 
         installments=[InstallmentRow(id=i.id, seq=i.seq, due_date=i.due_date, amount_kzt=i.amount_kzt, status=i.status,
                                      overdue=i.status == InstallmentStatus.overdue or (i.status == InstallmentStatus.scheduled and i.due_date < today))
                       for i in installments],
-        payments=_payment_rows(pays),
+        payments=_payment_rows(db, pays),
         enrollments=[EnrollmentRow(id=e.id, course_code=c.code, course_title=c.title, price_kzt=e.price_kzt, discount_pct=e.discount_pct)
                      for e, c in enrollments],
     )
@@ -300,21 +304,9 @@ def take_payment(contract_id: int, payload: DeskPaymentIn, db: Session = Depends
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Payments are taken on active contracts only")
     try:
         payment_service.record_payment(db, contract_id=contract.id, amount_kzt=payload.amount_kzt,
-                                       external_id=f"desk-{payload.method}-{uuid.uuid4().hex[:16]}")
+                                       external_id=f"desk-{payload.method}-{uuid.uuid4().hex[:16]}", settle=True)
     except CommerceError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
-    remaining = payload.amount_kzt
-    open_rows = (db.query(Installment).filter(Installment.contract_id == contract.id,
-                                               Installment.status.in_([InstallmentStatus.scheduled, InstallmentStatus.overdue]))
-                 .order_by(Installment.seq).all())
-    for row in open_rows:
-        if remaining < row.amount_kzt:
-            break
-        row.status = InstallmentStatus.paid
-        remaining -= row.amount_kzt
-    if _paid_sum(db, contract.id) >= contract.total_kzt:
-        contract.status = ContractStatus.completed
-    db.commit()
     return contract_detail(contract_id, db, user)
 
 
@@ -346,4 +338,4 @@ def list_payments(
     total = query.count()
     total_sum = query.with_entities(func.coalesce(func.sum(Payment.amount_kzt), 0)).scalar()
     rows = query.order_by(Payment.created_at.desc()).offset((page - 1) * page_size).limit(page_size).all()
-    return PaymentPage(items=_payment_rows(rows), total=total, page=page, page_size=page_size, sum_kzt=Decimal(total_sum))
+    return PaymentPage(items=_payment_rows(db, rows), total=total, page=page, page_size=page_size, sum_kzt=Decimal(total_sum))

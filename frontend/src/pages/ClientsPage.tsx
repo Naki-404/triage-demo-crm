@@ -133,14 +133,14 @@ export function ClientsPage({ lang, canWrite }: Props) {
       {loading ? (
         <p className="muted">{lang === "ru" ? "Загрузка клиентов…" : "Loading clients…"}</p>
       ) : items.length === 0 ? (
-        <div className="panel">
+        <div className="section">
           <p style={{ margin: 0 }}>{lang === "ru" ? "Клиентов пока нет" : "No clients yet"}</p>
           <p className="muted" style={{ marginBottom: 0 }}>
             {lang === "ru" ? "Создайте первого клиента или измените поиск." : "Create a client or adjust the search."}
           </p>
         </div>
       ) : (
-        <div className="panel">
+        <div className="section">
         <ClientsTable
           lang={lang}
           items={items}

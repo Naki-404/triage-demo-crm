@@ -1,7 +1,8 @@
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { api, ContractDetail } from "../api";
-import { Empty, Modal, PageHead, StatusBadge } from "../components/ui";
+import { Empty, Modal, PageHead, SectionHead, StatusBadge } from "../components/ui";
+import { ArrowLeft } from "../components/icons";
 import { dateTime, kzt, Lang, shortDate, tr } from "../format";
 
 export function ContractPage({ lang, canWrite }: { lang: Lang; canWrite: boolean }) {
@@ -47,14 +48,16 @@ export function ContractPage({ lang, canWrite }: { lang: Lang; canWrite: boolean
   }
 
   if (error && !c) return <p className="error">{error}</p>;
-  if (!c) return <p className="muted">{tr(lang, "Загрузка…", "Loading…")}</p>;
+  if (!c) return <p className="muted">{tr(lang, "Загрузка", "Loading")}</p>;
 
-  const rest = Number(c.total_kzt) - Number(c.paid_kzt);
+  const total = Number(c.total_kzt);
+  const paid = Number(c.paid_kzt);
+  const rest = total - paid;
+  const pct = Math.min(100, Math.round((paid / Math.max(total, 1)) * 100));
+
   return (
     <div>
-      <p style={{ margin: "0 0 0.5rem" }}>
-        <Link to="/contracts">← {tr(lang, "Договоры", "Contracts")}</Link>
-      </p>
+      <Link to="/contracts" className="backlink"><ArrowLeft className="sm" /> {tr(lang, "Договоры", "Contracts")}</Link>
       <PageHead
         title={`${tr(lang, "Договор", "Contract")} ${c.number}`}
         subtitle={c.client_name}
@@ -81,104 +84,104 @@ export function ContractPage({ lang, canWrite }: { lang: Lang; canWrite: boolean
       {notice && <div className="notice ok">{notice}</div>}
       {error && <p className="error">{error}</p>}
 
-      <div className="grid-2">
-        <div className="panel">
-          <h3>{tr(lang, "Условия", "Terms")}</h3>
-          <dl className="dl">
-            <dt>{tr(lang, "Статус", "Status")}</dt>
-            <dd>
-              <StatusBadge kind="contract" status={c.status} lang={lang} />
-            </dd>
-            <dt>{tr(lang, "Клиент", "Client")}</dt>
-            <dd>
-              <Link to={`/clients/${c.client_id}`}>{c.client_name}</Link>
-            </dd>
-            <dt>{tr(lang, "Сумма", "Total")}</dt>
-            <dd>{kzt(c.total_kzt)}</dd>
-            <dt>{tr(lang, "Скидка", "Discount")}</dt>
-            <dd>{c.discount_pct ? `${c.discount_pct}%` : "—"}</dd>
-            <dt>{tr(lang, "Оплачено", "Paid")}</dt>
-            <dd>{kzt(c.paid_kzt)}</dd>
-            <dt>{tr(lang, "Остаток", "Balance")}</dt>
-            <dd className={c.overdue ? "down" : undefined}>{kzt(rest)}</dd>
-            <dt>{tr(lang, "Подписан", "Signed")}</dt>
-            <dd>{shortDate(c.signed_at)}</dd>
-          </dl>
+      <div className="summary">
+        <div className="cell">
+          <div className="k">{tr(lang, "Статус", "Status")}</div>
+          <div className="v" style={{ fontSize: 20 }}>
+            <StatusBadge kind="contract" status={c.status} lang={lang} />
+          </div>
+          <div className="n">{tr(lang, "подписан", "signed")} {shortDate(c.signed_at ?? c.created_at)}</div>
         </div>
-        <div className="panel">
-          <h3>{tr(lang, "Курсы в договоре", "Courses")}</h3>
-          {c.enrollments.length === 0 ? (
-            <Empty text="—" />
-          ) : (
-            <ul className="list-plain">
-              {c.enrollments.map((e) => (
-                <li key={e.id}>
-                  <span>
-                    <span className="muted">{e.course_code}</span> {e.course_title}
-                    {e.discount_pct ? <span className="muted"> · −{e.discount_pct}%</span> : null}
-                  </span>
-                  <strong>{kzt(e.price_kzt)}</strong>
-                </li>
-              ))}
-            </ul>
-          )}
+        <div className="cell">
+          <div className="k">{tr(lang, "Остаток к оплате", "Outstanding")}</div>
+          <div className={`v${rest > 0 ? " lead" : ""}`}>{kzt(rest)}</div>
+          <div className="n">{pct}% {tr(lang, "оплачено", "paid")}</div>
+        </div>
+        <div className="cell">
+          <div className="k">{tr(lang, "Оплачено", "Paid")}</div>
+          <div className="v">{kzt(paid)}</div>
+          <div className="n">{c.payments.length} {tr(lang, "операций", "transactions")}</div>
+        </div>
+        <div className="cell">
+          <div className="k">{tr(lang, "Сумма договора", "Contract total")}</div>
+          <div className="v">{kzt(total)}</div>
+          <div className="n">{c.discount_pct ? `${tr(lang, "скидка", "discount")} ${c.discount_pct}%` : tr(lang, "без скидки", "no discount")}</div>
         </div>
       </div>
 
-      <div className="grid-2">
-        <div className="panel">
-          <h3>{tr(lang, "График платежей", "Installment schedule")}</h3>
+      <div className="split section">
+        <div>
+          <SectionHead
+            title={tr(lang, "График платежей", "Installment schedule")}
+            right={<span className="meta">{c.installments.length ? `${c.installments.length} ${tr(lang, "взносов", "installments")}` : ""}</span>}
+          />
           {c.installments.length === 0 ? (
             <Empty text={tr(lang, "Оплата одним платежом", "Paid in one payment")} />
           ) : (
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>№</th>
-                  <th>{tr(lang, "Срок", "Due")}</th>
-                  <th className="num">{tr(lang, "Сумма", "Amount")}</th>
-                  <th>{tr(lang, "Статус", "Status")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {c.installments.map((i) => (
-                  <tr key={i.id}>
-                    <td>{i.seq}</td>
-                    <td className={i.overdue ? "down" : undefined}>{shortDate(i.due_date)}</td>
-                    <td className="num">{kzt(i.amount_kzt)}</td>
-                    <td>
-                      <StatusBadge kind="installment" status={i.overdue && i.status === "scheduled" ? "overdue" : i.status} lang={lang} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <div className="ledger">
+              {c.installments.map((i) => {
+                const overdue = i.overdue && i.status === "scheduled";
+                const tone = i.status === "paid" ? "ok" : overdue ? "overdue" : "";
+                return (
+                  <div className="ledger-row" key={i.id}>
+                    <span className={`ledger-dot ${tone}`} />
+                    <div className="grow">
+                      <div>{tr(lang, "Платёж", "Payment")} {i.seq}</div>
+                      <div className="sub">
+                        {shortDate(i.due_date)} · {tr(lang, overdue ? "просрочен" : i.status === "paid" ? "оплачен" : "по графику", overdue ? "overdue" : i.status === "paid" ? "paid" : "scheduled")}
+                      </div>
+                    </div>
+                    <span className="num">{kzt(i.amount_kzt)}</span>
+                  </div>
+                );
+              })}
+            </div>
           )}
         </div>
-        <div className="panel">
-          <h3>{tr(lang, "Оплаты", "Payments")}</h3>
-          {c.payments.length === 0 ? (
-            <Empty text={tr(lang, "Оплат ещё не было", "No payments yet")} />
-          ) : (
-            <ul className="list-plain">
-              {c.payments.map((p) => (
-                <li key={p.id}>
-                  <span>
-                    {dateTime(p.paid_at ?? p.created_at)}
-                    <div className="muted" style={{ fontSize: "0.8rem" }}>
-                      {p.card_last4 ? `•••• ${p.card_last4}` : tr(lang, "в кассе", "at the desk")}
-                    </div>
+
+        <div className="rail">
+          <SectionHead title={tr(lang, "Условия", "Terms")} />
+          <dl className="dl">
+            <dt>{tr(lang, "Клиент", "Client")}</dt>
+            <dd><Link to={`/clients/${c.client_id}`}>{c.client_name}</Link></dd>
+            <dt>{tr(lang, "Номер", "Number")}</dt>
+            <dd className="mono">{c.number}</dd>
+            <dt>{tr(lang, "Курсы", "Courses")}</dt>
+            <dd>{c.enrollments.length}</dd>
+          </dl>
+          {c.enrollments.length > 0 && (
+            <div className="rows" style={{ marginTop: 12 }}>
+              {c.enrollments.map((e) => (
+                <div className="r" key={e.id}>
+                  <span className="grow">
+                    {e.course_title}
+                    {e.discount_pct ? <span className="faint"> · −{e.discount_pct}%</span> : null}
                   </span>
-                  <span style={{ textAlign: "right" }}>
-                    <strong>{kzt(p.amount_kzt)}</strong>
-                    <div>
-                      <StatusBadge kind="payment" status={p.status} lang={lang} />
-                    </div>
-                  </span>
-                </li>
+                  <span className="num">{kzt(e.price_kzt)}</span>
+                </div>
               ))}
-            </ul>
+            </div>
           )}
+
+          <div style={{ marginTop: 36 }}>
+            <SectionHead title={tr(lang, "Оплаты", "Payments")} />
+            {c.payments.length === 0 ? (
+              <Empty text={tr(lang, "Оплат ещё не было", "No payments yet")} />
+            ) : (
+              <div className="rows">
+                {c.payments.map((p) => (
+                  <div className="r" key={p.id}>
+                    <span className="grow">
+                      {dateTime(p.paid_at ?? p.created_at)}
+                      <div className="sub">{p.card_last4 ? `•••• ${p.card_last4}` : tr(lang, "в кассе", "at the desk")}</div>
+                    </span>
+                    <StatusBadge kind="payment" status={p.status} lang={lang} />
+                    <span className="num">{kzt(p.amount_kzt)}</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -197,7 +200,7 @@ export function ContractPage({ lang, canWrite }: { lang: Lang; canWrite: boolean
                 <option value="cash">{tr(lang, "Наличные", "Cash")}</option>
               </select>
             </label>
-            <p className="muted" style={{ fontSize: "0.85rem" }}>
+            <p className="muted" style={{ fontSize: 13 }}>
               {tr(lang, "Остаток по договору:", "Contract balance:")} {kzt(rest)}
             </p>
             <button className="btn btn-primary" type="submit" disabled={pending}>

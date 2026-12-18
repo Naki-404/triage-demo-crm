@@ -1,42 +1,61 @@
-import { ReactNode } from "react";
+import { ReactNode, useState } from "react";
 import { Lang, statusOf, tr } from "../format";
+import { applyTheme, currentTheme, type Theme } from "../theme";
+import { Close } from "./icons";
+
+export function ThemeToggle({ lang }: { lang: Lang }) {
+  const [theme, setTheme] = useState<Theme>(currentTheme);
+  const next: Theme = theme === "dark" ? "light" : "dark";
+  return (
+    <button
+      className="btn btn-sm btn-quiet"
+      type="button"
+      onClick={() => {
+        applyTheme(next);
+        setTheme(next);
+      }}
+    >
+      {next === "light" ? tr(lang, "Светлая тема", "Light theme") : tr(lang, "Тёмная тема", "Dark theme")}
+    </button>
+  );
+}
 
 export function PageHead({ title, subtitle, actions }: { title: string; subtitle?: string; actions?: ReactNode }) {
   return (
-    <div className="page-head">
+    <div className="head">
       <div>
         <h1>{title}</h1>
-        {subtitle && <p className="muted">{subtitle}</p>}
+        {subtitle && <div className="sub">{subtitle}</div>}
       </div>
-      {actions && <div className="row" style={{ marginBottom: 0 }}>{actions}</div>}
+      {actions && <div className="actions">{actions}</div>}
     </div>
   );
 }
 
-export function Kpi({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "up" | "down" }) {
+/** Заголовок раздела: подпись слева, справа ссылка или мета. */
+export function SectionHead({ title, right }: { title: string; right?: ReactNode }) {
   return (
-    <div className="panel kpi">
-      <div className="label">{label}</div>
-      <div className="value">{value}</div>
-      {hint && <div className={`delta ${tone ?? "muted"}`}>{hint}</div>}
+    <div className="section-head">
+      <h2>{title}</h2>
+      {right}
     </div>
   );
 }
 
 export function StatusBadge({ kind, status, lang }: { kind: "contract" | "payment" | "installment"; status: string; lang: Lang }) {
   const s = statusOf(kind, status, lang);
-  return <span className={`badge ${s.tone}`}>{s.label}</span>;
+  return <span className={`state ${s.tone}`}>{s.label}</span>;
 }
 
 export function Pager({ lang, page, total, pageSize, onPage }: { lang: Lang; page: number; total: number; pageSize: number; onPage: (p: number) => void }) {
   const pages = Math.max(1, Math.ceil(total / pageSize));
   if (pages <= 1) return null;
   return (
-    <div className="row" style={{ justifyContent: "space-between", marginTop: "1rem" }}>
-      <span className="muted">
+    <div className="pager">
+      <span>
         {tr(lang, "Стр.", "Page")} {page} / {pages} · {total}
       </span>
-      <div className="row" style={{ marginBottom: 0 }}>
+      <div className="row" style={{ gap: 6 }}>
         <button className="btn btn-sm" type="button" disabled={page <= 1} onClick={() => onPage(page - 1)}>
           {tr(lang, "Назад", "Prev")}
         </button>
@@ -51,11 +70,11 @@ export function Pager({ lang, page, total, pageSize, onPage }: { lang: Lang; pag
 export function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-label={title} onClick={onClose}>
-      <div className="panel modal" onClick={(e) => e.stopPropagation()}>
-        <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-          <h3 style={{ margin: 0 }}>{title}</h3>
-          <button className="btn btn-sm" type="button" onClick={onClose} aria-label="close">
-            ✕
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <div className="row between" style={{ marginBottom: 16 }}>
+          <h3>{title}</h3>
+          <button className="btn btn-sm btn-quiet" type="button" onClick={onClose} aria-label="Закрыть">
+            <Close />
           </button>
         </div>
         {children}
@@ -65,5 +84,5 @@ export function Modal({ title, onClose, children }: { title: string; onClose: ()
 }
 
 export function Empty({ text }: { text: string }) {
-  return <p className="muted" style={{ margin: "0.5rem 0" }}>{text}</p>;
+  return <p className="empty">{text}</p>;
 }

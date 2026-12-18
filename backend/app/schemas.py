@@ -22,6 +22,9 @@ class UserOut(BaseModel):
     is_active: bool
     max_discount_pct: int = 10
     webhook_url: str | None = None
+    full_name: str | None = None
+    phone: str | None = None
+    last_login_at: datetime | None = None
 
     model_config = {"from_attributes": True}
 
@@ -30,9 +33,25 @@ class UserPatch(BaseModel):
     """Profile patch."""
 
     email: EmailStr | None = None
-    phone: str | None = None
+    phone: str | None = Field(default=None, max_length=32)
+    full_name: str | None = Field(default=None, max_length=128)
     role: UserRole | None = None
     webhook_url: str | None = Field(default=None, max_length=512)
+
+
+class PasswordChangeIn(BaseModel):
+    current_password: str = Field(min_length=1, max_length=128)
+    new_password: str = Field(min_length=1, max_length=128)
+
+
+class SessionOut(BaseModel):
+    id: int
+    ip: str | None
+    user_agent: str | None
+    created_at: datetime
+    last_seen_at: datetime | None
+    expires_at: datetime
+    current: bool
 
 
 class WebhookTestOut(BaseModel):
@@ -232,3 +251,183 @@ class CustomLogIn(BaseModel):
     count: int = Field(default=1, ge=1, le=20)
     extra: dict[str, str | int | float | bool | None] | None = None
 
+
+
+# ------------------------------------------------------------------------------------------ user administration
+class UserCreate(BaseModel):
+    username: str = Field(min_length=3, max_length=32)
+    email: EmailStr
+    role: UserRole = UserRole.manager
+    full_name: str | None = Field(default=None, max_length=128)
+    phone: str | None = Field(default=None, max_length=32)
+    max_discount_pct: int = Field(default=10, ge=0, le=100)
+
+
+class UserAdminPatch(BaseModel):
+    email: EmailStr | None = None
+    role: UserRole | None = None
+    is_active: bool | None = None
+    full_name: str | None = Field(default=None, max_length=128)
+    phone: str | None = Field(default=None, max_length=32)
+    max_discount_pct: int | None = Field(default=None, ge=0, le=100)
+
+
+class UserAdminOut(UserOut):
+    clients_count: int = 0
+    open_tasks: int = 0
+    created_at: datetime | None = None
+
+
+class UserCreatedOut(BaseModel):
+    user: UserAdminOut
+    temporary_password: str
+
+
+# ------------------------------------------------------------------------------------------------- leads
+LeadStageLit = Literal["new", "contacted", "trial", "offer", "won", "lost"]
+
+
+class LeadCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=255)
+    phone: str | None = Field(default=None, max_length=32)
+    email: EmailStr | None = None
+    source: str = Field(default="site", max_length=64)
+    comment: str | None = Field(default=None, max_length=2000)
+    course_id: int | None = None
+
+
+class LeadPatch(BaseModel):
+    name: str | None = Field(default=None, min_length=1, max_length=255)
+    phone: str | None = Field(default=None, max_length=32)
+    email: EmailStr | None = None
+    source: str | None = Field(default=None, max_length=64)
+    comment: str | None = Field(default=None, max_length=2000)
+    course_id: int | None = None
+    stage: LeadStageLit | None = None
+
+
+class LeadConvertIn(BaseModel):
+    iin: str = Field(min_length=12, max_length=12)
+    birth_date: date | None = None
+
+
+class LeadOut(BaseModel):
+    id: int
+    name: str
+    phone: str | None
+    email: str | None
+    source: str
+    stage: str
+    comment: str | None
+    course_id: int | None
+    owner_id: int
+    client_id: int | None
+    created_at: datetime
+    updated_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class LeadPage(BaseModel):
+    items: list[LeadOut]
+    total: int
+    page: int
+    page_size: int
+
+
+# ------------------------------------------------------------------------------------------------- tasks
+class TaskCreate(BaseModel):
+    title: str = Field(min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=4000)
+    due_date: date | None = None
+    priority: Literal["low", "normal", "high"] = "normal"
+    client_id: int | None = None
+    assignee_id: int | None = None
+
+
+class TaskPatch(BaseModel):
+    title: str | None = Field(default=None, min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=4000)
+    due_date: date | None = None
+    priority: Literal["low", "normal", "high"] | None = None
+    status: Literal["open", "done"] | None = None
+    assignee_id: int | None = None
+
+
+class TaskOut(BaseModel):
+    id: int
+    title: str
+    description: str | None
+    due_date: date | None
+    priority: str
+    status: str
+    client_id: int | None
+    client_name: str | None = None
+    assignee_id: int
+    assignee_name: str | None = None
+    created_by: int
+    created_at: datetime
+    completed_at: datetime | None
+    overdue: bool = False
+    comments_count: int = 0
+
+
+class TaskCommentIn(BaseModel):
+    body: str = Field(min_length=1, max_length=2000)
+
+
+class TaskCommentOut(BaseModel):
+    id: int
+    task_id: int
+    author_id: int
+    author_name: str | None = None
+    body: str
+    created_at: datetime
+
+
+# --------------------------------------------------------------------------------------------- documents, audit
+class DocumentOut(BaseModel):
+    id: int
+    client_id: int
+    filename: str
+    content_type: str
+    size: int
+    kind: str
+    uploaded_by: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True}
+
+
+class AuditOut(BaseModel):
+    id: int
+    user_id: int | None
+    username: str | None = None
+    action: str
+    detail: str | None
+    request_id: str | None
+    created_at: datetime
+
+
+class AuditPage(BaseModel):
+    items: list[AuditOut]
+    total: int
+    page: int
+    page_size: int
+    actions: list[str]
+
+
+class RefundIn(BaseModel):
+    amount_kzt: Decimal = Field(gt=0, max_digits=12, decimal_places=2)
+    reason: str | None = Field(default=None, max_length=255)
+
+
+class RefundOut(BaseModel):
+    id: int
+    payment_id: int
+    amount_kzt: Decimal
+    reason: str | None
+    created_by: int
+    created_at: datetime
+
+    model_config = {"from_attributes": True}

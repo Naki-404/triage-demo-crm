@@ -1,3 +1,5 @@
+import { SectionHead } from "../ui";
+
 type Props = {
   lang: "ru" | "en";
   pending: boolean;
@@ -8,14 +10,28 @@ type Props = {
 
 export function ClientTaxPanel({ lang, pending, taxError, tax, onCheckTax }: Props) {
   return (
-    <div className="panel" style={{ marginBottom: "1.25rem" }}>
-      <p style={{ marginTop: 0 }}>{lang === "ru" ? "Налоговый статус (ЭСФ)" : "Tax status"}</p>
-      <button className="btn" type="button" onClick={onCheckTax} disabled={pending}>
-        {lang === "ru" ? "Проверить" : "Check"}
-      </button>
+    <div style={{ marginTop: 36 }}>
+      <SectionHead
+        title={lang === "ru" ? "Налоговый статус (ЭСФ)" : "Tax status (ESF)"}
+        right={
+          <button className="btn btn-sm" type="button" onClick={onCheckTax} disabled={pending}>
+            {lang === "ru" ? "Запросить" : "Check"}
+          </button>
+        }
+      />
       {taxError && <p className="error">{taxError}</p>}
+      {!tax && !taxError && (
+        <p className="empty">{lang === "ru" ? "Не запрашивался" : "Not requested"}</p>
+      )}
       {tax && (
-        <pre style={{ marginTop: "0.75rem", fontSize: "0.85rem", overflow: "auto" }}>{JSON.stringify(tax, null, 2)}</pre>
+        <dl className="dl">
+          {Object.entries(tax).map(([k, v]) => (
+            <div key={k} style={{ display: "contents" }}>
+              <dt>{k}</dt>
+              <dd className={typeof v === "number" ? "mono" : undefined}>{String(v)}</dd>
+            </div>
+          ))}
+        </dl>
       )}
     </div>
   );

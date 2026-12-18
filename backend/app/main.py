@@ -10,8 +10,9 @@ from sentry_sdk.integrations.starlette import StarletteIntegration
 from .config import production_problems, settings
 from .errors import install_error_handlers
 from .logging_ecs import RequestContextMiddleware
-from .routers import auth, commerce, customers, notes, reports, stand
+from .routers import audit, auth, billing, commerce, customers, deep_learning, documents, leads, notes, reports, stand, tasks, users
 from .schemas import HealthOut
+from .security import OriginCheckMiddleware, SecurityHeadersMiddleware
 
 logger = logging.getLogger("crm")
 
@@ -43,6 +44,8 @@ def create_app() -> FastAPI:
     _init_sentry()
 
     app = FastAPI(title="Qazaq CRM", version=settings.APP_VERSION)
+    app.add_middleware(OriginCheckMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -82,6 +85,13 @@ def create_app() -> FastAPI:
     app.include_router(commerce.router)
     app.include_router(reports.router)
     app.include_router(stand.router)
+    app.include_router(users.router)
+    app.include_router(leads.router)
+    app.include_router(tasks.router)
+    app.include_router(documents.router)
+    app.include_router(audit.router)
+    app.include_router(billing.router)
+    app.include_router(deep_learning.router)
     _mount_frontend(app)
     return app
 

@@ -73,7 +73,7 @@ export function PaymentsPage({ lang }: { lang: Lang }) {
         </form>
       </div>
       {error && <p className="error">{error}</p>}
-      <div className="panel">
+      <div className="section">
         {loading ? (
           <p className="muted">{tr(lang, "Загрузка…", "Loading…")}</p>
         ) : rows.length === 0 ? (

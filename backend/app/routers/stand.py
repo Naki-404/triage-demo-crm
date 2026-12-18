@@ -17,6 +17,7 @@ def _ensure_stand_control() -> None:
 
 @router.get("")
 def get_stand(_: User = Depends(require_roles(UserRole.admin))):
+    _ensure_stand_control()
     return {**faults.snapshot(), **{k: vulns.active(k) for k in vulns.all_keys()}}
 
 

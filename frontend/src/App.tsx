@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Navigate, NavLink, Route, Routes } from "react-router-dom";
 import { api, User } from "./api";
 import { Lang, tr } from "./format";
+import { ThemeToggle } from "./components/ui";
 import { LoginPage } from "./pages/LoginPage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { ClientsPage } from "./pages/ClientsPage";
@@ -11,12 +12,15 @@ import { ContractPage } from "./pages/ContractPage";
 import { PaymentsPage } from "./pages/PaymentsPage";
 import { CoursesPage } from "./pages/CoursesPage";
 import { StandPage } from "./pages/StandPage";
+import { DeepLearningPage } from "./pages/DeepLearningPage";
 
 const ROLE_LABEL: Record<string, [string, string]> = {
   admin: ["Администратор", "Administrator"],
   manager: ["Менеджер", "Manager"],
   viewer: ["Наблюдатель", "Viewer"],
 };
+
+type NavSection = { ru: string; en: string; items: { to: string; ru: string; en: string }[] };
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -35,15 +39,14 @@ export default function App() {
 
   if (!ready) {
     return (
-      <div className="login-page">
-        <div className="panel login-panel" style={{ textAlign: "center" }}>
-          <p className="brand" style={{ marginBottom: "0.75rem" }}>
-            Qazaq CRM
-          </p>
-          <div className="skeleton-block" aria-hidden />
-          <p className="muted" style={{ marginTop: "1rem" }}>
-            {tr(lang, "Загрузка…", "Loading…")}
-          </p>
+      <div className="login">
+        <div className="login-form">
+          <div style={{ width: "100%", maxWidth: 300 }}>
+            <div className="side-brand" style={{ padding: 0 }}>
+              <div className="name">Qazaq CRM</div>
+            </div>
+            <p className="faint" style={{ marginTop: 12 }}>{tr(lang, "Загрузка", "Loading")}</p>
+          </div>
         </div>
       </div>
     );
@@ -54,38 +57,51 @@ export default function App() {
   }
 
   const canWrite = user.role === "admin" || user.role === "manager";
-  const nav: [string, string, string, string][] = [
-    ["/", "◧", "Обзор", "Overview"],
-    ["/clients", "☺", "Клиенты", "Clients"],
-    ["/contracts", "▤", "Договоры", "Contracts"],
-    ["/payments", "₸", "Оплаты", "Payments"],
-    ["/courses", "✦", "Курсы", "Courses"],
+  const sections: NavSection[] = [
+    {
+      ru: "Работа", en: "Desk",
+      items: [
+        { to: "/", ru: "Обзор", en: "Overview" },
+        { to: "/clients", ru: "Клиенты", en: "Clients" },
+        { to: "/contracts", ru: "Договоры", en: "Contracts" },
+        { to: "/payments", ru: "Оплаты", en: "Payments" },
+      ],
+    },
+    { ru: "Справочники", en: "Reference", items: [{ to: "/courses", ru: "Курсы и пакеты", en: "Courses and packages" }] },
+    { ru: "Учёба", en: "Study", items: [{ to: "/deep-learning", ru: "Deep Learning", en: "Deep Learning" }] },
   ];
-  if (standUi && user.role === "admin") nav.push(["/stand", "⚙", "Стенд", "Stand"]);
+  if (standUi && user.role === "admin") {
+    sections.push({ ru: "Служебное", en: "Service", items: [{ to: "/stand", ru: "Стенд", en: "Stand" }] });
+  }
   const role = ROLE_LABEL[user.role] ?? [user.role, user.role];
 
   return (
-    <div className="layout">
-      <aside className="sidebar">
-        <p className="brand">Qazaq CRM</p>
-        <p className="muted org">Bilim Academy · {tr(lang, "отдел продаж", "sales")}</p>
-        {nav.map(([to, icon, ru, en]) => (
-          <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => `nav-item${isActive ? " active" : ""}`}>
-            <span className="nav-icon" aria-hidden>
-              {icon}
-            </span>
-            {tr(lang, ru, en)}
-          </NavLink>
+    <div className="app">
+      <nav className="side">
+        <div className="side-brand">
+          <div className="name">Qazaq CRM</div>
+          <div className="org">Bilim Academy · {tr(lang, "отдел продаж", "sales desk")}</div>
+        </div>
+        {sections.map((section) => (
+          <div key={section.ru}>
+            <div className="side-group">{tr(lang, section.ru, section.en)}</div>
+            {section.items.map(({ to, ru, en }) => (
+              <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => `side-link${isActive ? " on" : ""}`}>
+                {tr(lang, ru, en)}
+              </NavLink>
+            ))}
+          </div>
         ))}
-        <div className="who">
-          <div style={{ fontWeight: 700 }}>{user.username}</div>
-          <div className="muted">{tr(lang, role[0], role[1])}</div>
+        <div className="side-foot">
+          <div className="who">{user.username}</div>
+          <div className="role">{tr(lang, role[0], role[1])}</div>
           <div className="row">
-            <button className="btn btn-sm" type="button" onClick={() => setLang(lang === "ru" ? "en" : "ru")}>
-              {lang === "ru" ? "EN" : "RU"}
+            <ThemeToggle lang={lang} />
+            <button className="btn btn-sm btn-quiet" type="button" onClick={() => setLang(lang === "ru" ? "en" : "ru")}>
+              {lang === "ru" ? "English" : "Русский"}
             </button>
             <button
-              className="btn btn-sm"
+              className="btn btn-sm btn-quiet"
               type="button"
               onClick={async () => {
                 await api.logout();
@@ -96,8 +112,8 @@ export default function App() {
             </button>
           </div>
         </div>
-      </aside>
-      <main className="content">
+      </nav>
+      <main className="sheet">
         <Routes>
           <Route path="/" element={<DashboardPage lang={lang} />} />
           <Route path="/clients" element={<ClientsPage lang={lang} canWrite={canWrite} />} />
@@ -106,6 +122,7 @@ export default function App() {
           <Route path="/contracts/:id" element={<ContractPage lang={lang} canWrite={canWrite} />} />
           <Route path="/payments" element={<PaymentsPage lang={lang} />} />
           <Route path="/courses" element={<CoursesPage lang={lang} />} />
+          <Route path="/deep-learning" element={<DeepLearningPage lang={lang} />} />
           <Route
             path="/stand"
             element={standUi && user.role === "admin" ? <StandPage lang={lang} /> : <Navigate to="/" replace />}

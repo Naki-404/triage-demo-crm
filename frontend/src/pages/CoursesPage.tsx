@@ -22,7 +22,7 @@ export function CoursesPage({ lang }: { lang: Lang }) {
     <div>
       <PageHead title={tr(lang, "Курсы и пакеты", "Courses and packages")} subtitle={tr(lang, "Каталог Bilim Academy", "Bilim Academy catalogue")} />
       {error && <p className="error">{error}</p>}
-      <div className="panel" style={{ marginBottom: "1rem" }}>
+      <div className="section" style={{ marginBottom: "1rem" }}>
         <h3>{tr(lang, "Курсы", "Courses")}</h3>
         {courses.length === 0 ? (
           <Empty text={tr(lang, "Каталог пуст", "Catalogue is empty")} />
@@ -49,12 +49,12 @@ export function CoursesPage({ lang }: { lang: Lang }) {
           </table>
         )}
       </div>
-      <div className="panel">
+      <div className="section">
         <h3>{tr(lang, "Пакеты", "Packages")}</h3>
         {packages.length === 0 ? (
           <Empty text={tr(lang, "Пакетов нет", "No packages")} />
         ) : (
-          <ul className="list-plain">
+          <ul className="rows">
             {packages.map((p) => (
               <li key={p.id}>
                 <span>

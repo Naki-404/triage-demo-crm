@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { api, Client, Contract, Course, Enrollment, Note } from "../api";
 import { ClientNotesPanel } from "../components/clients/ClientNotesPanel";
 import { ClientTaxPanel } from "../components/clients/ClientTaxPanel";
-import { Empty, Modal, PageHead, StatusBadge } from "../components/ui";
+import { Empty, Modal, PageHead, SectionHead, StatusBadge } from "../components/ui";
+import { ArrowLeft } from "../components/icons";
 import { kzt, Lang, shortDate, tr } from "../format";
 
 type Props = { lang: Lang; canWrite?: boolean };
@@ -110,11 +111,10 @@ export function ClientCardPage({ lang, canWrite = false }: Props) {
   if (!client) return <p className="muted">{tr(lang, "Загрузка…", "Loading…")}</p>;
 
   const active = contracts.filter((c) => c.status === "active").length;
+  const contractsTotal = contracts.reduce((sum, c) => sum + Number(c.total_kzt), 0);
   return (
     <div>
-      <p style={{ margin: "0 0 0.5rem" }}>
-        <Link to="/clients">← {tr(lang, "Клиенты", "Clients")}</Link>
-      </p>
+      <Link to="/clients" className="backlink"><ArrowLeft className="sm" /> {tr(lang, "Клиенты", "Clients")}</Link>
       <PageHead
         title={client.name}
         subtitle={`${tr(lang, "Клиент с", "Client since")} ${shortDate(client.created_at)} · ${active} ${tr(lang, "активных договоров", "active contracts")}`}
@@ -143,121 +143,144 @@ export function ClientCardPage({ lang, canWrite = false }: Props) {
       />
       {error && <p className="error">{error}</p>}
 
-      <div className="grid-2">
-        <div className="panel">
-          <h3>{tr(lang, "Профиль", "Profile")}</h3>
+      <div className="summary">
+        <div className="cell">
+          <div className="k">{tr(lang, "Договоров", "Contracts")}</div>
+          <div className="v">{contracts.length}</div>
+          <div className="n">{active} {tr(lang, "активных", "active")}</div>
+        </div>
+        <div className="cell">
+          <div className="k">{tr(lang, "Сумма договоров", "Contracts total")}</div>
+          <div className={`v${contractsTotal > 0 ? " lead" : ""}`}>{kzt(contractsTotal)}</div>
+          <div className="n">{client.iin}</div>
+        </div>
+        <div className="cell">
+          <div className="k">{tr(lang, "Записей на курсы", "Enrollments")}</div>
+          <div className="v">{enrollments.length}</div>
+          <div className="n">{unbilled.length} {tr(lang, "без договора", "not billed")}</div>
+        </div>
+        <div className="cell">
+          <div className="k">{tr(lang, "Заметок", "Notes")}</div>
+          <div className="v">{notes.length}</div>
+          <div className="n">{tr(lang, "клиент с", "client since")} {shortDate(client.created_at)}</div>
+        </div>
+      </div>
+
+      <div className="split section">
+        <div>
+          <div className="tabs">
+            {(
+              [
+                ["contracts", `${tr(lang, "Договоры", "Contracts")} · ${contracts.length}`],
+                ["enrollments", `${tr(lang, "Записи на курсы", "Enrollments")} · ${enrollments.length}`],
+                ["notes", `${tr(lang, "Заметки", "Notes")} · ${notes.length}`],
+              ] as [Tab, string][]
+            ).map(([key, label]) => (
+              <button key={key} type="button" className={tab === key ? "active" : ""} onClick={() => setTab(key)}>
+                {label}
+              </button>
+            ))}
+          </div>
+
+          {tab === "contracts" && (
+            <div>
+              {contracts.length === 0 ? (
+                <Empty text={tr(lang, "Договоров пока нет", "No contracts yet")} />
+              ) : (
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>{tr(lang, "Номер", "Number")}</th>
+                      <th>{tr(lang, "Статус", "Status")}</th>
+                      <th>{tr(lang, "Дата", "Date")}</th>
+                      <th className="num">{tr(lang, "Сумма", "Total")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {contracts.map((c) => (
+                      <tr key={c.id}>
+                        <td>
+                          <Link to={`/contracts/${c.id}`}>{c.number}</Link>
+                        </td>
+                        <td>
+                          <StatusBadge kind="contract" status={c.status} lang={lang} />
+                        </td>
+                        <td className="muted">{shortDate(c.signed_at ?? c.created_at)}</td>
+                        <td className="num">{kzt(c.total_kzt)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+
+          {tab === "enrollments" && (
+            <div>
+              {enrollments.length === 0 ? (
+                <Empty text={tr(lang, "Записей нет", "No enrollments")} />
+              ) : (
+                <table className="table">
+                  <thead>
+                    <tr>
+                      <th>{tr(lang, "Курс", "Course")}</th>
+                      <th>{tr(lang, "Записан", "Enrolled")}</th>
+                      <th>{tr(lang, "Договор", "Contract")}</th>
+                      <th className="num">{tr(lang, "Цена", "Price")}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {enrollments.map((e) => {
+                      const course = courseById.get(e.course_id);
+                      return (
+                        <tr key={e.id}>
+                          <td>
+                            {course ? course.title : `#${e.course_id}`}
+                            {e.discount_pct ? <span className="muted"> · −{e.discount_pct}%</span> : null}
+                          </td>
+                          <td className="muted">{shortDate(e.created_at)}</td>
+                          <td>{e.contract_id ? <Link to={`/contracts/${e.contract_id}`}>#{e.contract_id}</Link> : <span className="state warn">{tr(lang, "без договора", "not billed")}</span>}</td>
+                          <td className="num">{kzt(e.price_kzt)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+            </div>
+          )}
+
+          {tab === "notes" && (
+            <ClientNotesPanel
+              lang={lang}
+              canWrite={canWrite}
+              notes={notes}
+              noteBody={noteBody}
+              pending={pending}
+              error={null}
+              onNoteBodyChange={setNoteBody}
+              onAddNote={onAddNote}
+            />
+          )}
+        </div>
+
+        <div className="rail">
+          <SectionHead title={tr(lang, "Профиль", "Profile")} />
           <dl className="dl">
             <dt>ИИН</dt>
-            <dd>{client.iin}</dd>
+            <dd className="mono">{client.iin}</dd>
             <dt>{tr(lang, "Дата рождения", "Birth date")}</dt>
             <dd>{shortDate(client.birth_date)}</dd>
             <dt>{tr(lang, "Телефон", "Phone")}</dt>
-            <dd>{client.phone || "—"}</dd>
+            <dd className="mono">{client.phone || "—"}</dd>
             <dt>Email</dt>
             <dd>{client.email || "—"}</dd>
           </dl>
-        </div>
-        {canWrite ? (
-          <ClientTaxPanel lang={lang} pending={pending} taxError={taxError} tax={tax} onCheckTax={onCheckTax} />
-        ) : (
-          <div />
-        )}
-      </div>
-
-      <div className="tabs">
-        {(
-          [
-            ["contracts", `${tr(lang, "Договоры", "Contracts")} · ${contracts.length}`],
-            ["enrollments", `${tr(lang, "Записи на курсы", "Enrollments")} · ${enrollments.length}`],
-            ["notes", `${tr(lang, "Заметки", "Notes")} · ${notes.length}`],
-          ] as [Tab, string][]
-        ).map(([key, label]) => (
-          <button key={key} type="button" className={tab === key ? "active" : ""} onClick={() => setTab(key)}>
-            {label}
-          </button>
-        ))}
-      </div>
-
-      {tab === "contracts" && (
-        <div className="panel">
-          {contracts.length === 0 ? (
-            <Empty text={tr(lang, "Договоров пока нет", "No contracts yet")} />
-          ) : (
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>{tr(lang, "Номер", "Number")}</th>
-                  <th>{tr(lang, "Статус", "Status")}</th>
-                  <th>{tr(lang, "Дата", "Date")}</th>
-                  <th className="num">{tr(lang, "Сумма", "Total")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {contracts.map((c) => (
-                  <tr key={c.id}>
-                    <td>
-                      <Link to={`/contracts/${c.id}`}>{c.number}</Link>
-                    </td>
-                    <td>
-                      <StatusBadge kind="contract" status={c.status} lang={lang} />
-                    </td>
-                    <td className="muted">{shortDate(c.signed_at ?? c.created_at)}</td>
-                    <td className="num">{kzt(c.total_kzt)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          {canWrite && (
+            <ClientTaxPanel lang={lang} pending={pending} taxError={taxError} tax={tax} onCheckTax={onCheckTax} />
           )}
         </div>
-      )}
-
-      {tab === "enrollments" && (
-        <div className="panel">
-          {enrollments.length === 0 ? (
-            <Empty text={tr(lang, "Записей нет", "No enrollments")} />
-          ) : (
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>{tr(lang, "Курс", "Course")}</th>
-                  <th>{tr(lang, "Записан", "Enrolled")}</th>
-                  <th>{tr(lang, "Договор", "Contract")}</th>
-                  <th className="num">{tr(lang, "Цена", "Price")}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {enrollments.map((e) => {
-                  const course = courseById.get(e.course_id);
-                  return (
-                    <tr key={e.id}>
-                      <td>
-                        {course ? course.title : `#${e.course_id}`}
-                        {e.discount_pct ? <span className="muted"> · −{e.discount_pct}%</span> : null}
-                      </td>
-                      <td className="muted">{shortDate(e.created_at)}</td>
-                      <td>{e.contract_id ? <Link to={`/contracts/${e.contract_id}`}>#{e.contract_id}</Link> : <span className="badge warn">{tr(lang, "без договора", "not billed")}</span>}</td>
-                      <td className="num">{kzt(e.price_kzt)}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
-      )}
-
-      {tab === "notes" && (
-        <ClientNotesPanel
-          lang={lang}
-          canWrite={canWrite}
-          notes={notes}
-          noteBody={noteBody}
-          pending={pending}
-          error={null}
-          onNoteBodyChange={setNoteBody}
-          onAddNote={onAddNote}
-        />
-      )}
+      </div>
 
       {modal === "enroll" && (
         <Modal title={tr(lang, "Запись на курс", "Enroll in a course")} onClose={() => setModal(null)}>

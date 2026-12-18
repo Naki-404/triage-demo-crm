@@ -15,34 +15,37 @@ type Props = {
 export function ClientNotesPanel(props: Props) {
   const { lang, canWrite, notes, noteBody, pending, error, onNoteBodyChange, onAddNote } = props;
   return (
-    <div className="panel">
-      <p style={{ marginTop: 0 }}>{lang === "ru" ? "Заметки" : "Notes"}</p>
+    <div>
       {error && <p className="error">{error}</p>}
       {canWrite && (
-        <form className="row" onSubmit={onAddNote}>
-          <label className="field" style={{ flex: 1, marginBottom: 0 }}>
-            <span>{lang === "ru" ? "Новая заметка" : "New note"}</span>
-            <input value={noteBody} onChange={(e) => onNoteBodyChange(e.target.value)} required disabled={pending} />
-          </label>
+        <form className="row" onSubmit={onAddNote} style={{ marginBottom: 16 }}>
+          <input
+            className="grow"
+            value={noteBody}
+            onChange={(e) => onNoteBodyChange(e.target.value)}
+            placeholder={lang === "ru" ? "Новая заметка" : "New note"}
+            required
+            disabled={pending}
+          />
           <button className="btn btn-primary" type="submit" disabled={pending || !noteBody.trim()}>
             {lang === "ru" ? "Добавить" : "Add"}
           </button>
         </form>
       )}
       {notes.length === 0 ? (
-        <p className="muted">{lang === "ru" ? "Заметок нет" : "No notes yet"}</p>
+        <p className="empty">{lang === "ru" ? "Заметок нет" : "No notes yet"}</p>
       ) : (
-        <ul style={{ paddingLeft: "1.1rem", margin: "0.75rem 0 0" }}>
+        <div className="rows">
           {notes.map((n) => (
-            <li key={n.id} style={{ marginBottom: "0.65rem" }}>
-              {/* The API escapes the body once (clean mode); rendering it as HTML is the single escaping step. */}
-              <div dangerouslySetInnerHTML={{ __html: n.body }} />
-              <div className="muted" style={{ fontSize: "0.8rem" }}>
-                {new Date(n.created_at).toLocaleString()}
+            <div className="r" key={n.id} style={{ alignItems: "flex-start", paddingTop: 10, paddingBottom: 10 }}>
+              <div className="grow">
+                {/* The API escapes the body once (clean mode); rendering it as HTML is the single escaping step. */}
+                <div dangerouslySetInnerHTML={{ __html: n.body }} />
               </div>
-            </li>
+              <span className="sub nowrap">{new Date(n.created_at).toLocaleString("ru-RU", { dateStyle: "short", timeStyle: "short" })}</span>
+            </div>
           ))}
-        </ul>
+        </div>
       )}
     </div>
   );

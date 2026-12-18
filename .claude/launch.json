@@ -1,0 +1,21 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "crm-backend",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": [
+        "-NoProfile",
+        "-Command",
+        "$env:DATABASE_URL='sqlite:///./crm.db'; $env:LOG_SHIPPER='null'; $env:SENTRY_DSN=''; Set-Location backend; .\\.venv\\Scripts\\python.exe -m uvicorn app.main:app --port 9000"
+      ],
+      "port": 9000
+    },
+    {
+      "name": "crm-frontend",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["--prefix", "frontend", "run", "dev", "--", "--host", "127.0.0.1", "--port", "5174"],
+      "port": 5174
+    }
+  ]
+}

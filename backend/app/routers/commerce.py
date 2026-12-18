@@ -182,6 +182,7 @@ async def payment_webhook(
             external_id=payload.external_id,
             card_token=payload.card_token,
             card_last4=payload.card_last4,
+            settle=True,
         )
     except CommerceError as exc:
         raise _http(exc) from exc

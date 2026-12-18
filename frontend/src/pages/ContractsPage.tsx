@@ -74,7 +74,7 @@ export function ContractsPage({ lang }: { lang: Lang }) {
         </form>
       </div>
       {error && <p className="error">{error}</p>}
-      <div className="panel">
+      <div className="section">
         {loading ? (
           <p className="muted">{tr(lang, "Загрузка…", "Loading…")}</p>
         ) : rows.length === 0 ? (
@@ -111,7 +111,7 @@ export function ContractsPage({ lang }: { lang: Lang }) {
                       </td>
                       <td className="num">{kzt(c.total_kzt)}</td>
                       <td>
-                        <div className="progress" title={`${pct}%`}>
+                        <div className="bar-line" title={`${pct}%`}>
                           <span style={{ width: `${pct}%` }} />
                         </div>
                         <div className="muted" style={{ fontSize: "0.78rem", marginTop: "0.2rem" }}>

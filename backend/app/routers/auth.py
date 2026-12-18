@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from .. import vulns
@@ -12,15 +13,17 @@ from ..auth import (
     is_locked,
     register_ip_failure,
     register_login_failure,
+    hash_password,
     require_roles,
     verify_or_burn,
+    verify_password,
 )
 from ..db import get_db
-from ..logging_ecs import request_id_var
-from ..models import AuditLog, User, UserRole
+from ..models import SessionToken, User, UserRole
 from ..observe import emit
-from ..schemas import AuthOut, LoginIn, UserOut, UserPatch, WebhookTestOut
-from ..services import webhooks
+from ..schemas import AuthOut, LoginIn, PasswordChangeIn, SessionOut, UserOut, UserPatch, WebhookTestOut
+from ..services import audit, webhooks
+from ..services.users import UserError, validate_new_password
 
 # one test ping per user per WEBHOOK_TEST_INTERVAL_S: the endpoint makes an outbound request
 WEBHOOK_TEST_INTERVAL_S = 10
@@ -48,13 +51,13 @@ def login(
             register_login_failure(db, user)
             register_ip_failure(ip)
         emit("auth.login_failed", "warning", "invalid credentials", request, username=payload.username)
+        audit.record(db, user, "auth.login_failed", f"username={payload.username} ip={ip}")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     clear_login_failures(db, user)
     clear_ip_failures(ip)
     request.state.user_id = user.id
-    create_session(db, user, response)
-    db.add(AuditLog(user_id=user.id, action="auth.login", request_id=request_id_var.get()))
-    db.commit()
+    create_session(db, user, response, request)
+    audit.record(db, user, "auth.login", f"ip={ip}")
     out = AuthOut(user=UserOut.model_validate(user))
     if next:
         if vulns.open_redirect():  # noqa: SIM114 — keep vuln vs safe branches explicit for stand demos
@@ -66,7 +69,10 @@ def login(
 
 @router.post("/logout")
 def logout(request: Request, response: Response, db: Session = Depends(get_db)):
+    user_id = getattr(request.state, "user_id", None)
     clear_session(db, request, response)
+    if user_id:
+        audit.record(db, user_id, "auth.logout")
     return {"status": "ok"}
 
 
@@ -89,14 +95,65 @@ def patch_me(
             data.pop("role")
     if "email" in data and data["email"] is not None:
         user.email = str(data["email"])
+    if "full_name" in data:
+        user.full_name = (data["full_name"] or "").strip() or None
+    if "phone" in data:
+        user.phone = (data["phone"] or "").strip() or None
     if "webhook_url" in data:
         url = data["webhook_url"]
         if url and not vulns.ssrf_webhook():
             url = webhooks.validate_webhook_url(url)
         user.webhook_url = url or None
-    db.commit()
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="E-mail is already used") from None
     db.refresh(user)
+    audit.record(db, user, "profile.update", ", ".join(sorted(payload.model_dump(exclude_unset=True))))
     return UserOut.model_validate(user)
+
+
+@router.post("/password")
+def change_password(
+    payload: PasswordChangeIn,
+    request: Request,
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    if not verify_password(payload.current_password, user.password_hash):
+        emit("auth.password_change_refused", "warning", "wrong current password", request)
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Current password is wrong")
+    try:
+        validate_new_password(payload.new_password, user.username)
+    except UserError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    user.password_hash = hash_password(payload.new_password)
+    db.commit()
+    audit.record(db, user, "auth.password_changed")
+    return {"status": "ok"}
+
+
+@router.get("/sessions", response_model=list[SessionOut])
+def my_sessions(request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    current = getattr(request.state, "session_hash", None)
+    rows = db.query(SessionToken).filter(SessionToken.user_id == user.id).order_by(SessionToken.id.desc()).all()
+    return [
+        SessionOut(id=r.id, ip=r.ip, user_agent=r.user_agent, created_at=r.created_at, last_seen_at=r.last_seen_at,
+                   expires_at=r.expires_at, current=r.token_hash == current)
+        for r in rows
+    ]
+
+
+@router.delete("/sessions/{session_id}")
+def revoke_session(session_id: int, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    row = db.query(SessionToken).filter(SessionToken.id == session_id, SessionToken.user_id == user.id).first()
+    if row is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    db.delete(row)
+    db.commit()
+    audit.record(db, user, "auth.session_revoked", f"session={session_id}")
+    return {"status": "ok"}
 
 
 @router.post("/me/webhook/test", response_model=WebhookTestOut)

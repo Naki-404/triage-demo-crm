@@ -91,3 +91,28 @@ def test_demo_has_nothing_in_the_future_and_can_be_reset(client, db_session):
     assert all(c.created_at <= now for c in db_session.query(Client))
     assert reset(db_session) == DEMO_CLIENTS
     assert db_session.query(Client).filter(Client.meta_json.isnot(None)).count() == 0
+
+
+def test_month_start_rolls_over_both_ways():
+    """December broke the dashboard: `back=-1` produced month 13 and date() raised."""
+    from app.routers.reports import _month_start
+
+    assert _month_start(date(2026, 12, 2), -1) == date(2027, 1, 1)
+    assert _month_start(date(2026, 12, 2), 0) == date(2026, 12, 1)
+    assert _month_start(date(2026, 12, 2), 5) == date(2026, 7, 1)
+    assert _month_start(date(2026, 1, 15), 1) == date(2025, 12, 1)
+    assert _month_start(date(2026, 1, 15), 13) == date(2024, 12, 1)
+
+
+def test_dashboard_works_in_december(client, monkeypatch):
+    """The overview must answer 200 in any month, including the year boundary."""
+    from app.routers import reports
+
+    class _Dec(date):
+        @classmethod
+        def today(cls):
+            return date(2026, 12, 2)
+
+    monkeypatch.setattr(reports, "date", _Dec)
+    _login(client)
+    assert client.get("/api/dashboard").status_code == 200

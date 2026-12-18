@@ -44,6 +44,9 @@ class Settings(BaseSettings):
     PAYMENT_WEBHOOK_SECRET: str = "bilim-demo-hmac-secret"
     PAYMENT_WEBHOOK_MAX_AGE_SECONDS: int = 300
     EXPORT_DIR: str = "exports"
+    # Client documents (scans) live here, outside the web root; names on disk are random
+    UPLOAD_DIR: str = "uploads"
+    MAX_UPLOAD_BYTES: int = 5 * 1024 * 1024
     # Built frontend served by the API itself (Docker image); empty in development
     STATIC_DIR: str = ""
 
