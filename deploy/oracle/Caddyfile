@@ -1,3 +1,9 @@
+{
+	# RSA keys get Let's Encrypt's RSA chain, which ends at ISRG Root X1; the default ECDSA chain ends at
+	# newer roots (Root YE, ISRG Root X2) that some browsers and older devices do not trust yet
+	key_type rsa2048
+}
+
 {$SITE_HOST} {
 	encode zstd gzip
 	reverse_proxy app:9000
