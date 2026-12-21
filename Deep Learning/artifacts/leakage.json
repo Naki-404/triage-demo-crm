@@ -1,0 +1,219 @@
+{
+  "generated_at": "2026-12-20T10:35:33+00:00",
+  "data": {
+    "model": "hgb",
+    "naive": {
+      "pr_auc": 0.999836702865912,
+      "f1": 0.9969968898482984,
+      "precision": 0.9966116606429523,
+      "recall": 0.997382416980975,
+      "fpr": 0.0008368446552053206,
+      "roc_auc": 0.9999604214256221,
+      "accuracy": 0.9988106789257016
+    },
+    "clean": {
+      "pr_auc": 0.9999430367637466,
+      "f1": 0.9972600019855058,
+      "precision": 0.9984891557163589,
+      "recall": 0.9960338707438475,
+      "fpr": 0.00027196570369336583,
+      "roc_auc": 0.9999886378650621,
+      "accuracy": 0.9991633169028175
+    },
+    "test_rows_with_train_copy": 103693,
+    "test_rows_total": 424612,
+    "test_rows_with_same_target_copy": 103655,
+    "naive_rows_with_copy": {
+      "pr_auc": 0.9994117545296618,
+      "f1": 0.9963921521855806,
+      "precision": 0.9947904262919742,
+      "recall": 0.9979990443196751,
+      "fpr": 0.002492557934167984,
+      "roc_auc": 0.9997522455604458,
+      "accuracy": 0.9976661876886579
+    },
+    "naive_rows_without_copy": {
+      "pr_auc": 0.9999428624903561,
+      "f1": 0.9973981777351285,
+      "precision": 0.9978226444972288,
+      "recall": 0.9969740719498448,
+      "fpr": 0.00040687094053766147,
+      "roc_auc": 0.9999876225771085,
+      "accuracy": 0.9991804785631265
+    },
+    "mlp": {
+      "naive": {
+        "pr_auc": 0.9994326375124335,
+        "f1": 0.9934012983776215,
+        "precision": 0.990908122314167,
+        "recall": 0.9959070520066153,
+        "fpr": 0.0022550761235006532,
+        "roc_auc": 0.9998573903865853,
+        "accuracy": 0.9973811385453073
+      },
+      "clean": {
+        "pr_auc": 0.9997533421323906,
+        "f1": 0.9944309326450589,
+        "precision": 0.9956070605072752,
+        "recall": 0.9932575802645408,
+        "fpr": 0.000790847638371498,
+        "roc_auc": 0.9999504677012477,
+        "accuracy": 0.9982993506611615
+      },
+      "naive_rows_with_copy": {
+        "pr_auc": 0.9981415244286959,
+        "f1": 0.9931356929078753,
+        "precision": 0.9903192279138827,
+        "recall": 0.995968223629196,
+        "fpr": 0.004643279351650073,
+        "roc_auc": 0.9992647181668738,
+        "accuracy": 0.9955541839854185
+      },
+      "naive_rows_without_copy": {
+        "pr_auc": 0.9997643285272073,
+        "f1": 0.9935772847009146,
+        "precision": 0.9912985274431058,
+        "recall": 0.9958665427288729,
+        "fpr": 0.0016348814156149668,
+        "roc_auc": 0.9999404448515758,
+        "accuracy": 0.9979714507399063
+      }
+    },
+    "naive_without_contradictory_rows": {
+      "hgb": {
+        "pr_auc": 0.9999507023085585,
+        "f1": 0.9978369175377144,
+        "precision": 0.998282722513089,
+        "recall": 0.9973915105525255,
+        "fpr": 0.00036135127750896767,
+        "roc_auc": 0.9999880171199793,
+        "accuracy": 0.9992477152383772
+      },
+      "mlp": {
+        "pr_auc": 0.9996693416819884,
+        "f1": 0.993652561247216,
+        "precision": 0.9915683904932561,
+        "recall": 0.9957455118637448,
+        "fpr": 0.001783253865430434,
+        "roc_auc": 0.9999186036376926,
+        "accuracy": 0.9977868267658064
+      }
+    },
+    "contradictory_test_rows": 12534,
+    "recall_per_label": [
+      {
+        "attack label": "DoS Hulk",
+        "naive detected / total": "34679/34750",
+        "naive recall": 0.997956834532374,
+        "clean detected / total": "25826/25903",
+        "clean recall": 0.9970273713469482,
+        "rows with a copy in train": 0.25597122302158276
+      },
+      {
+        "attack label": "PortScan",
+        "naive detected / total": "23840/23841",
+        "naive recall": 0.9999580554506942,
+        "clean detected / total": "275/278",
+        "clean recall": 0.9892086330935251,
+        "rows with a copy in train": 0.9900171972652154
+      },
+      {
+        "attack label": "DDoS",
+        "naive detected / total": "19408/19415",
+        "naive recall": 0.9996394540303889,
+        "clean detected / total": "19200/19202",
+        "clean recall": 0.9998958441828976,
+        "rows with a copy in train": 0.0001545197012619109
+      },
+      {
+        "attack label": "DoS GoldenEye",
+        "naive detected / total": "1571/1572",
+        "naive recall": 0.9993638676844784,
+        "clean detected / total": "1541/1542",
+        "clean recall": 0.9993514915693904,
+        "rows with a copy in train": 0.0019083969465648854
+      },
+      {
+        "attack label": "FTP-Patator",
+        "naive detected / total": "1195/1209",
+        "naive recall": 0.9884201819685691,
+        "clean detected / total": "887/890",
+        "clean recall": 0.996629213483146,
+        "rows with a copy in train": 0.2812241521918941
+      },
+      {
+        "attack label": "SSH-Patator",
+        "naive detected / total": "883/886",
+        "naive recall": 0.9966139954853274,
+        "clean detected / total": "483/483",
+        "clean recall": 1.0,
+        "rows with a copy in train": 0.47742663656884876
+      },
+      {
+        "attack label": "DoS slowloris",
+        "naive detected / total": "871/878",
+        "naive recall": 0.9920273348519362,
+        "clean detected / total": "801/806",
+        "clean recall": 0.9937965260545906,
+        "rows with a copy in train": 0.09567198177676538
+      },
+      {
+        "attack label": "DoS Slowhttptest",
+        "naive detected / total": "826/829",
+        "naive recall": 0.9963811821471653,
+        "clean detected / total": "782/784",
+        "clean recall": 0.9974489795918368,
+        "rows with a copy in train": 0.03618817852834741
+      },
+      {
+        "attack label": "Bot",
+        "naive detected / total": "210/306",
+        "naive recall": 0.6862745098039216,
+        "clean detected / total": "118/210",
+        "clean recall": 0.5619047619047619,
+        "rows with a copy in train": 0.3104575163398693
+      },
+      {
+        "attack label": "Web Attack - Brute Force",
+        "naive detected / total": "236/244",
+        "naive recall": 0.9672131147540983,
+        "clean detected / total": "218/220",
+        "clean recall": 0.990909090909091,
+        "rows with a copy in train": 0.03278688524590164
+      },
+      {
+        "attack label": "Web Attack - XSS",
+        "naive detected / total": "100/105",
+        "naive recall": 0.9523809523809523,
+        "clean detected / total": "90/98",
+        "clean recall": 0.9183673469387755,
+        "rows with a copy in train": 0.0
+      },
+      {
+        "attack label": "Infiltration",
+        "naive detected / total": "4/8",
+        "naive recall": 0.5,
+        "clean detected / total": "2/6",
+        "clean recall": 0.3333333333333333,
+        "rows with a copy in train": 0.0
+      },
+      {
+        "attack label": "Web Attack - Sql Injection",
+        "naive detected / total": "2/2",
+        "naive recall": 1.0,
+        "clean detected / total": "2/3",
+        "clean recall": 0.6666666666666666,
+        "rows with a copy in train": 0.0
+      },
+      {
+        "attack label": "Heartbleed",
+        "naive detected / total": "2/2",
+        "naive recall": 1.0,
+        "clean detected / total": "2/2",
+        "clean recall": 1.0,
+        "rows with a copy in train": 0.0
+      }
+    ],
+    "seed": 42
+  }
+}
