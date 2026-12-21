@@ -54,6 +54,8 @@ services:
       FORWARDED_ALLOW_IPS: "*"
       UPLOAD_DIR: /app/uploads
       PYTHONDONTWRITEBYTECODE: "1"
+      # results of the Deep Learning notebooks for the assignments page (JSON only, read-only)
+      DL_ARTIFACT_DIR: /app/dl-artifacts
     tmpfs:
       - /tmp
     depends_on:
@@ -63,6 +65,7 @@ services:
       - exports:/app/exports
       - uploads:/app/uploads
       - logs:/app/logs
+      - ../../Deep Learning/artifacts:/app/dl-artifacts:ro
 
   caddy:
     <<: *hardening

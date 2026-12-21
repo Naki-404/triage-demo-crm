@@ -20,6 +20,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Request
 
 from ..auth import require_roles
+from ..config import settings
 from ..models import User, UserRole
 from ..observe import emit
 
@@ -28,7 +29,12 @@ logger = logging.getLogger("crm.assignments")
 router = APIRouter(prefix="/api/deep-learning", tags=["deep-learning"])
 ANY_ROLE = require_roles(UserRole.admin, UserRole.manager, UserRole.viewer)
 
-ARTIFACT_DIR = Path(__file__).resolve().parents[3] / "Deep Learning" / "artifacts"
+# A source checkout keeps them next to backend/; the Docker image gets them mounted (DL_ARTIFACT_DIR)
+ARTIFACT_DIR = (
+    Path(settings.DL_ARTIFACT_DIR)
+    if settings.DL_ARTIFACT_DIR
+    else Path(__file__).resolve().parents[3] / "Deep Learning" / "artifacts"
+)
 # One file per task; names are fixed so that no request can choose a path.
 ARTIFACT_NAMES = ("audit", "splits", "baselines", "mlp", "test_metrics", "leakage")
 

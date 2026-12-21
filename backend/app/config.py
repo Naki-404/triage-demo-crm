@@ -50,6 +50,8 @@ class Settings(BaseSettings):
     MAX_UPLOAD_BYTES: int = 5 * 1024 * 1024
     # Built frontend served by the API itself (Docker image); empty in development
     STATIC_DIR: str = ""
+    # Results of the Deep Learning notebooks (artifacts/*.json); empty: "Deep Learning/artifacts" next to backend/
+    DL_ARTIFACT_DIR: str = ""
 
     # Security / ML: anomaly scoring of the CRM's own requests (app/ml). The model path is read from settings
     # only; empty means the bundled stub model, a relative path is resolved against the app/ml package.
