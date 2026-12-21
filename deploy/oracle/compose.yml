@@ -1,0 +1,58 @@
+# Qazaq CRM on one small VM: the app image, PostgreSQL and Caddy (HTTPS from Let's Encrypt).
+# Secrets live in crm.conf next to this file (created by setup.sh, never committed).
+name: qazaq-crm
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    env_file: crm.conf
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+    image: qazaq-crm:latest
+    restart: unless-stopped
+    env_file: crm.conf
+    environment:
+      # only Caddy reaches the app (port 9000 is not published), so trust its X-Forwarded-* headers
+      FORWARDED_ALLOW_IPS: "*"
+      UPLOAD_DIR: /app/uploads
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - exports:/app/exports
+      - uploads:/app/uploads
+      - logs:/app/logs
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    env_file: crm.conf
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+volumes:
+  pgdata:
+  exports:
+  uploads:
+  logs:
+  caddy_data:
+  caddy_config:

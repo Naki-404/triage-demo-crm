@@ -68,3 +68,6 @@ Deep Learning/**/.ipynb_checkpoints/
 
 # TypeScript incremental build state
 *.tsbuildinfo
+
+# Server secrets written by deploy/oracle/setup.sh
+deploy/oracle/crm.conf
