@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -49,6 +50,13 @@ class Settings(BaseSettings):
     MAX_UPLOAD_BYTES: int = 5 * 1024 * 1024
     # Built frontend served by the API itself (Docker image); empty in development
     STATIC_DIR: str = ""
+
+    # Security / ML: anomaly scoring of the CRM's own requests (app/ml). The model path is read from settings
+    # only; empty means the bundled stub model, a relative path is resolved against the app/ml package.
+    ML_MODEL_PATH: str = ""
+    ML_TIMEOUT_MS: int = Field(default=250, ge=1, le=60_000)
+    ML_MAX_CONCURRENCY: int = Field(default=2, ge=1, le=64)
+    ML_BUFFER_SIZE: int = Field(default=1000, ge=1, le=100_000)
 
     # Stand switches — ignored unless CRM_MODE=experiment
     FAULT_IIN_SECOND_WEIGHTS: bool = False

@@ -51,6 +51,7 @@ backups/
 *.gguf
 *.safetensors
 models/
+!backend/app/ml/models/
 runs/
 
 # Private answer key for the hidden vulnerabilities (never commit)

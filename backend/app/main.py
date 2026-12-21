@@ -10,7 +10,9 @@ from sentry_sdk.integrations.starlette import StarletteIntegration
 from .config import production_problems, settings
 from .errors import install_error_handlers
 from .logging_ecs import RequestContextMiddleware
-from .routers import audit, auth, billing, commerce, customers, deep_learning, documents, leads, notes, reports, stand, tasks, users
+from .ml.middleware import RequestFeatureMiddleware
+from .ml.runtime import MlRuntime
+from .routers import audit, auth, billing, commerce, customers, deep_learning, documents, leads, notes, reports, security_ml, stand, tasks, users
 from .schemas import HealthOut
 from .security import OriginCheckMiddleware, SecurityHeadersMiddleware
 
@@ -54,6 +56,10 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
         expose_headers=["X-Request-ID"],
     )
+    # Request features for the Security / ML buffer; added before RequestContextMiddleware so it runs inside it
+    # (request id known, its events land on the request's ECS line).
+    app.state.ml_runtime = MlRuntime(buffer_size=settings.ML_BUFFER_SIZE)
+    app.add_middleware(RequestFeatureMiddleware, runtime=app.state.ml_runtime)
     app.add_middleware(RequestContextMiddleware)
     install_error_handlers(app)
 
@@ -92,6 +98,7 @@ def create_app() -> FastAPI:
     app.include_router(audit.router)
     app.include_router(billing.router)
     app.include_router(deep_learning.router)
+    app.include_router(security_ml.router)
     _mount_frontend(app)
     return app
 

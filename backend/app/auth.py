@@ -85,6 +85,7 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     if user is None or not user.is_active:
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Not authenticated")
     request.state.user_id = user.id
+    request.state.user_role = user.role.value  # read by the ML request buffer (app/ml/middleware.py)
     request.state.session_hash = row.token_hash
     if row.last_seen_at is None or (utcnow() - row.last_seen_at).total_seconds() > 60:
         row.last_seen_at = utcnow()

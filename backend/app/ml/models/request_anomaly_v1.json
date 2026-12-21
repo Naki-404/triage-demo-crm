@@ -1,0 +1,25 @@
+{
+  "model_id": "request_anomaly",
+  "version": "1.0.0-stub",
+  "kind": "weighted_zscore",
+  "trained": false,
+  "description": "Hand-set baseline for the CRM's own requests. NOT trained: means, scales and weights were chosen by hand from what a quiet working day of the CRM looks like, to exercise the contract until a trained local model replaces this file. Score = 1 - exp(-d2 / squash_scale), d2 = sum(weight * max(0, min(z_cap, (x - mean) / scale))^2); only deviations above the baseline count.",
+  "feature_version": "req-v1",
+  "z_cap": 8.0,
+  "squash_scale": 20.0,
+  "bands": {"medium": 0.35, "high": 0.7},
+  "top_k": 3,
+  "features": [
+    {"name": "method_write", "mean": 0.2, "scale": 0.4, "weight": 0.2},
+    {"name": "status_4xx", "mean": 0.03, "scale": 0.17, "weight": 0.25},
+    {"name": "status_auth_denied", "mean": 0.02, "scale": 0.14, "weight": 0.35},
+    {"name": "status_5xx", "mean": 0.005, "scale": 0.07, "weight": 0.4},
+    {"name": "log_latency_ms", "mean": 3.5, "scale": 1.0, "weight": 0.3},
+    {"name": "log_response_kb", "mean": 1.5, "scale": 1.2, "weight": 0.15},
+    {"name": "role_anonymous", "mean": 0.05, "scale": 0.22, "weight": 0.3},
+    {"name": "role_admin", "mean": 0.25, "scale": 0.43, "weight": 0.05},
+    {"name": "off_hours", "mean": 0.15, "scale": 0.36, "weight": 0.15},
+    {"name": "route_sensitive", "mean": 0.05, "scale": 0.22, "weight": 0.25},
+    {"name": "route_unmatched", "mean": 0.01, "scale": 0.1, "weight": 0.2}
+  ]
+}
