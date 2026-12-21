@@ -474,7 +474,7 @@ def test_capture_failure_never_overwrites_the_request_event():
         mw._failed(RuntimeError("boom"), 500)
         fields = request_fields.get()
         assert fields["event.action"] == "ml.buffer_capture_failed"
-        assert "log.level" not in fields  # a 500 keeps its status-derived "error" level
+        assert fields["log.level"] == "error"  # a 500 keeps its status-derived level
     finally:
         request_fields.reset(token)
 

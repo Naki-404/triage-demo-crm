@@ -123,8 +123,8 @@ class RequestFeatureMiddleware:
             if current and current.get("event.action"):
                 return  # the request already carries its own event (auth.*, a 500 ...): never overwrite it
             extra: dict[str, Any] = {"error.type": type(exc).__name__}
-            if status < 400:  # raise an info line to warning, never lower the level derived from the status
-                extra["log.level"] = "warning"
+            # emit() sets "warning"; a 5xx line keeps its status-derived "error" (never lower the level)
+            extra["log.level"] = "error" if status >= 500 else "warning"
             emit("ml.buffer_capture_failed", "warning", f"request feature capture failed: {type(exc).__name__}", None, **extra)
         except Exception:
             logger.exception("logging the capture failure failed")

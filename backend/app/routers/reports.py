@@ -107,12 +107,9 @@ class DashboardOut(BaseModel):
 
 
 def _month_start(d: date, back: int = 0) -> date:
-    """First day of the month `back` months before `d`. A negative `back` moves forward, so
-    `_month_start(date(2026, 12, 2), -1)` is January 2027 and not an invalid month 13."""
-    year, month = d.year, d.month - back
-    year += (month - 1) // 12
-    month = (month - 1) % 12 + 1
-    return date(year, month, 1)
+    # back < 0 means a later month (the end of the current period): December + 1 is January of the next year
+    year, month = divmod(d.year * 12 + d.month - 1 - back, 12)
+    return date(year, month + 1, 1)
 
 
 def _payment_rows(db: Session, rows) -> list[PaymentRow]:

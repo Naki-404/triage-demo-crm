@@ -1,41 +1,140 @@
 # DLC Assignment 1: leakage-free data preparation and MLP-based intrusion detection
 
-Deep Learning in Cybersecurity, Weeks 1-2. Binary detector on CIC-IDS2017 (BENIGN = 0, any attack = 1).
-The task text is shown in the CRM under the "Deep Learning" tab.
+Deep Learning in Cybersecurity, Weeks 1-2. Binary intrusion detector on CIC-IDS2017 (BENIGN = 0, any attack = 1).
+Six notebooks, one per task. All result numbers are produced by the notebooks and saved as JSON in `artifacts/`.
 
 ## Data
-Not stored in git or in the Moodle archive. Download `MachineLearningCSV.zip` and `MachineLearningCSV.md5`
-from the official CIC-IDS2017 page, check the MD5, and unpack so that the eight CSV files are in
 
-    Deep Learning/data/MachineLearningCSV/MachineLearningCVE/
+The dataset is not in git and must not go into the Moodle archive.
 
-(The folder is in `.gitignore`; the path is set in `src/dlc/config.py`.)
+1. Download `MachineLearningCSV.zip` and `MachineLearningCSV.md5` from the official CIC-IDS2017 page
+   (Canadian Institute for Cybersecurity, University of New Brunswick) into `Deep Learning/data/`.
+2. Check the archive. The hash must equal the one in the `.md5` file (`4f83860afbf29cac8163854095bf6cf7`):
+
+   ```powershell
+   Get-FileHash "data\MachineLearningCSV.zip" -Algorithm MD5
+   ```
+
+3. Unpack it so that the eight CSV files are in this folder. `MachineLearningCVE` is the spelling used inside the archive:
+
+   ```
+   Deep Learning/data/MachineLearningCSV/MachineLearningCVE/
+   ```
+
+The path is set in one place, `src/dlc/config.py`. Keep about 2 GB free for the CSV files and the processed arrays.
 
 ## Setup
+
+Python 3.14 (tested with 3.14.4 on Windows 11). Run all commands from the `Deep Learning` folder.
+
 ```powershell
-cd "Deep Learning"
 python -m venv .venv
 .venv\Scripts\activate
+```
+
+Optional, for training on an NVIDIA GPU. Run it before the next command; it downloads several GB:
+
+```powershell
+pip install torch==2.16.0+cu132 --index-url https://download.pytorch.org/whl/cu132 --extra-index-url https://pypi.org/simple
+```
+
+Then, on every machine:
+
+```powershell
 pip install -r requirements.txt
 ```
 
+`requirements.txt` pins the exact versions that produced the results. Without the GPU step, PyTorch runs on the CPU.
+The notebooks select the device themselves.
+
 ## Run order
-| # | Notebook | Task | Writes |
-|---|----------|------|--------|
-| 1 | `notebooks/01_audit.ipynb` | 1 data audit | `artifacts/audit.json` |
-| 2 | `notebooks/02_cleaning_splits.ipynb` | 2 cleaning, splits, overlap proof | `artifacts/splits.json`, split manifest |
-| 3 | `notebooks/03_baselines.ipynb` | 3 logistic regression, gradient boosting | `artifacts/baselines.json` |
-| 4 | `notebooks/04_mlp.ipynb` | 4 MLP, 3 seeds | `artifacts/mlp.json` |
-| 5 | `notebooks/05_evaluation.ipynb` | 5 test set (once), error analysis | `artifacts/test_metrics.json` |
-| 6 | `notebooks/06_leakage.ipynb` | 6 naive vs clean | `artifacts/leakage.json` |
 
-Run every notebook top to bottom. Result numbers are produced by code and saved with `dlc.save_artifact`.
+Each notebook uses files written by the earlier ones, so keep the order.
 
-## Seeds
-`SEED = 42` for splits and baselines; MLP seeds `42, 43, 44` (see `src/dlc/config.py`).
+| # | Notebook | Task | Writes | Run time |
+|---|----------|------|--------|----------|
+| 1 | `01_audit.ipynb` | Data audit | `artifacts/audit.json` | 0.5 min |
+| 2 | `02_cleaning_splits.ipynb` | Cleaning, splits, overlap proof | `artifacts/splits.json`, `artifacts/split_manifest.*`, `data/processed/` | 1 min |
+| 3 | `03_baselines.ipynb` | Logistic regression, gradient boosting | `artifacts/baselines.json`, `data/models/*.joblib` | 7 min |
+| 4 | `04_mlp.ipynb` | PyTorch MLP, 3 seeds | `artifacts/mlp.json`, `data/models/mlp_seed*.pt`, `src/dlc/mlp.py` | 6.5 min (GPU) |
+| 5 | `05_evaluation.ipynb` | Test set, error analysis | `artifacts/test_metrics.json` | 1.5 min |
+| 6 | `06_leakage.ipynb` | Naive vs clean pipeline | `artifacts/leakage.json` | 2.5 min (GPU) |
 
-## Hardware and run time
-To be filled in after the first full run (CPU, RAM, time per notebook).
+Total: about 19 minutes on the hardware below. Notebooks 4 and 6 take longer without a GPU.
+
+Open the notebooks in Jupyter or VS Code with the `.venv` kernel and choose "Restart and run all", or use the command line:
+
+```powershell
+jupyter execute --inplace --timeout=3600 notebooks/01_audit.ipynb
+```
+
+Repeat the command for the notebooks 02 to 06.
+
+Notebook 5 is the only one that evaluates the clean test set. Thresholds and the best model are chosen on the validation set before it is loaded.
+Do not change models or thresholds after looking at its output.
+
+## Seeds and reproducibility
+
+* `SEED = 42` for NumPy, PyTorch and scikit-learn: splits, tuning subsample, baselines, bootstrap, sampled errors.
+* MLP seeds: `42, 43, 44`. All seeds are set in `src/dlc/config.py`.
+* `artifacts/split_manifest.npz` holds the row ids of every split, `split_manifest.json` their SHA-256 hashes.
+  A rerun of notebook 2 must give the same hashes.
+* PyTorch runs with deterministic algorithms. Small differences between a GPU and a CPU run are still possible.
+* Training and inference times depend on the machine and its load.
+
+## Hardware used
+
+| | |
+|---|---|
+| Machine | Laptop, Windows 11 |
+| CPU | Intel Core i7-13620H (10 PyTorch threads) |
+| RAM | 16 GB |
+| GPU | NVIDIA GeForce RTX 4050 Laptop, 6 GB, CUDA 13.2 build of PyTorch |
+
+The MLP was trained on the GPU. The baselines were trained on the CPU, and inference time was measured on the CPU for all models.
+
+## Folder structure
+
+| Path | Content |
+|---|---|
+| `notebooks/` | The six executed notebooks |
+| `src/dlc/` | Shared code: paths and seeds, loading, cleaning and preprocessing, MLP, artifact writer |
+| `artifacts/` | Result files and the split manifest |
+| `report/` | Report source, its generated numbers and plots, notebook screenshots |
+| `data/` | Dataset, processed arrays, trained models (not in git) |
+
+`src/dlc/mlp.py` is generated by notebook 4. Change the notebook cell, not the file.
+
+The CRM in this repository shows the saved results under Assignments, page `/assignments/dl-1`. It only reads `artifacts/*.json`
+and is not needed to run the notebooks.
+
+## Report
+
+The report is `report/main.tex` (IEEE conference template) or its Word version, see below. Its numbers, tables and plots come from `artifacts/` and the saved notebook outputs.
+After a rerun of the notebooks, build it again:
+
+```powershell
+python report/build_assets.py
+```
+```powershell
+python report/render_evidence.py
+```
+```powershell
+pdflatex -output-directory=report -include-directory=report report/main.tex
+```
+
+Run `pdflatex` twice so that the references are resolved. `render_evidence.py` also needs `jupyter nbconvert` and Google Chrome or Edge.
+The folder can be uploaded to Overleaf as it is.
+
+A Word version with the same text, numbers, tables and figures is written from `main.tex` by
+
+```powershell
+python report/build_docx.py
+```
+
+It produces `report/DLC_A1_report.docx` (A4, single column) and uses the PNG plots that `build_assets.py` saves next to the PDF ones.
+Once the team edits the `.docx` by hand, that file is the report: running the script again overwrites it.
 
 ## Reuse and AI disclosure
+
 See Appendix B of the report.

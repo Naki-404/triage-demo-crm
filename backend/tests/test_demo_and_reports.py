@@ -149,3 +149,14 @@ def test_dashboard_works_in_december(client, monkeypatch):
     monkeypatch.setattr(reports, "date", _Dec)
     _login(client)
     assert client.get("/api/dashboard").status_code == 200
+
+
+def test_month_start_rolls_over_the_year():
+    from datetime import date
+
+    from app.routers.reports import _month_start
+
+    assert _month_start(date(2026, 12, 3), -1) == date(2027, 1, 1)  # end of the December period
+    assert _month_start(date(2026, 12, 3)) == date(2026, 12, 1)
+    assert _month_start(date(2026, 1, 15), 1) == date(2025, 12, 1)
+    assert _month_start(date(2026, 3, 1), 14) == date(2025, 1, 1)
