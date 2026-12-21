@@ -256,7 +256,7 @@ def statements(body: str):
             if (p := flush()):
                 yield p
             name, j = m.group(1), i + len(m.group(0))
-            n = {"section": 1, "subsection": 1, "team": 1, "question": 1, "evidence": 3, "title": 1, "author": 1, "label": 1,
+            n = {"section": 1, "subsection": 1, "team": 1, "question": 2, "evidence": 3, "title": 1, "author": 1, "label": 1,
                  "renewcommand": 2, "setcounter": 2}.get(name, 0)
             a, i = args(body, j, n) if n else ([], j)
             yield (name, a)
@@ -450,14 +450,14 @@ def team_block(doc, text: str) -> None:
     write_runs(p, inline(text, Fmt(red=True)))
 
 
-def question(doc, text: str) -> None:
+def question(doc, text: str, answer: str) -> None:
     p = doc.add_paragraph()
     p.paragraph_format.keep_with_next = True
     p.paragraph_format.space_after = Pt(2)
     write_runs(p, inline(text, Fmt(italic=True)))
     p = doc.add_paragraph()
-    r = p.add_run("[Team: answer in your own words]")
-    r.bold, r.font.color.rgb = True, TEAM_RED
+    p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+    write_runs(p, inline(answer))
 
 
 def styles(doc) -> None:
@@ -547,7 +547,7 @@ def build() -> None:
         elif kind == "team":
             team_block(doc, a[0])
         elif kind == "question":
-            question(doc, a[0])
+            question(doc, a[0], a[1])
         elif kind == "env:table":
             add_table(doc, a)
         elif kind == "env:figure":
