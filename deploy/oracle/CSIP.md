@@ -32,6 +32,22 @@ sudo ./connect-csip.sh --test   # one more test event: a failed sign-in -> auth.
 sudo ./connect-csip.sh --off    # disconnect
 ```
 
+The source must be switched on in CSIP: a switched-off source answers every key with 401 `Invalid sentry_key`. After
+"Change key" in CSIP, run `connect-csip.sh` again with the new DSN.
+
+### Cloudflare in front of csip.dev
+
+`csip.dev` sits behind Cloudflare, which stops the CRM server twice; both exceptions cover only this server's IP
+and only the intake paths of source 2:
+
+| Layer | Setting |
+|---|---|
+| WAF custom rule "Only Kazakhstan" (the VM is in Frankfurt) | extra clause `and not (ip.src eq <vm ip> and http.request.method eq "POST" and http.request.uri.path in {"/api/2/envelope/" "/api/2/store/"})` |
+| Zero Trust Access (all of csip.dev needs a login) | self-hosted application "csip.dev event intake (Oracle CRM)" for `csip.dev/api/2/envelope` and `csip.dev/api/2/store`, policy "Oracle CRM server": Bypass, include IP range `<vm ip>/32` |
+
+A new VM IP needs both updated. Check from the VM: an intake POST without a key must get CSIP's own 401
+(JSON), not Cloudflare's 403 or a 302 to the Access login.
+
 The DSN is stored in `crm.conf` (mode 600) as `SENTRY_DSN`, with `SENTRY_ENVIRONMENT=oracle`. Personal data is not
 sent (`SEND_DEFAULT_PII` stays off in production).
 
