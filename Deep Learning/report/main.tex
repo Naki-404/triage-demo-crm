@@ -1,0 +1,296 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath,array,booktabs,graphicx,xcolor,cite,microtype}
+\usepackage{url}
+\input{generated/numbers}
+
+% Red blocks are parts the team must write. The report is not finished while one of them is visible.
+\newcommand{\team}[1]{\par\smallskip\noindent{\color{red!75!black}\textbf{[Team]} #1}\par\smallskip}
+\newcommand{\question}[1]{\par\smallskip\noindent\textit{#1}\par\noindent{\color{red!75!black}\textbf{[Team: answer in your own words]}}\par}
+\makeatletter\newcommand{\tablerows}[1]{\@@input generated/#1.tex }\makeatother
+\newcommand{\evidence}[4][\textwidth]{\begin{figure}[!htbp]\centering\includegraphics[width=#1,height=0.86\textheight,keepaspectratio]{evidence/#2}\caption{#3}\label{#4}\end{figure}}
+
+\begin{document}
+\title{Leakage-Free Data Preparation and\\MLP-Based Intrusion Detection on CIC-IDS2017}
+\author{\IEEEauthorblockN{{\color{red!75!black}[Team] Full name 1, Full name 2}}
+\IEEEauthorblockA{Astana IT University, Astana, Kazakhstan\\Deep Learning in Cybersecurity, Assignment 1, Team {\color{red!75!black}[name]}}}
+\maketitle
+
+\begin{abstract}
+We built a binary intrusion detector on the CIC-IDS2017 flow dataset and measured how much an unsafe data pipeline changes its results.
+We audited \RawRows{} flows, removed redundant columns, the destination port and \CleanDupPct\,\% duplicate rows, and created training, validation and test sets
+with no shared feature vector. Logistic regression, gradient boosting and a PyTorch multilayer perceptron (MLP) were compared on identical splits, and the test set
+was used once. Gradient boosting was best with a test PR-AUC of \HgbPr{} and a false positive rate of \HgbFpr\,\%; the MLP reached \MlpPr{} over three seeds.
+Both models detected only about 56\,\% of the Bot flows. In a deliberately naive pipeline, \CopiesPct\,\% of the test rows had a copy in the training set.
+The overall metrics did not rise, but the recall on Bot rose from \BotRecall\,\% to \BotNaivePct\,\%.
+\end{abstract}
+
+\section{Introduction}
+\team{Write this section yourselves: the assignment asks for your own words. About 200 words. Say what the task is (the SOC scenario and the vendor's claim), what
+information leakage is and why it makes a result unreliable, and what this report contributes. Suitable sources: the dataset paper \cite{sharafaldin2018}, known errors in the
+dataset \cite{engelen2021,lanvin2023}, and common pitfalls of machine learning in security \cite{arp2022}.}
+
+The code, the executed notebooks and the split manifest are in the team repository \cite{repo}.
+
+\section{Data}
+\subsection{Dataset}
+CIC-IDS2017 \cite{sharafaldin2018} contains five days of labelled traffic in eight CSV files. Each row is one network flow with \RawFeatures{} CICFlowMeter features and a label.
+We used the official \texttt{MachineLearningCSV.zip} archive, checked its MD5 hash, and loaded all files without sampling: \RawRows{} flows with \NLabels{} labels,
+\BenignPct\,\% of them benign. The target is binary: BENIGN is 0 and every attack label is 1. The original label was kept for the per-attack analysis.
+
+\subsection{Audit findings}
+The audit describes the data only; no feature was chosen by its relation to the label. Table~\ref{tab:audit} lists the findings.
+Three of them shaped the rest of the work. First, \RawDup{} rows are exact copies of an earlier row, and \CrossDay{} feature vectors occur on more than one day, so a split by day would not
+be independent either. Second, \RawConfVec{} feature vectors carry more than one label, which puts an upper bound on what any classifier can reach on them.
+Third, negative values appear in \NegRows{} rows. Almost all of them are the value $-1$ in the two \texttt{Init\_Win\_bytes} columns, which we read as a marker for ``no TCP window observed''
+and not as a measurement error.
+
+\begin{table}[t]
+\caption{Audit of the raw data}\label{tab:audit}\centering\footnotesize
+\begin{tabular}{@{}>{\raggedright}p{0.235\columnwidth}>{\raggedright}p{0.335\columnwidth}>{\raggedright\arraybackslash}p{0.33\columnwidth}@{}}
+\toprule
+Finding & Result & Conclusion \\ \midrule
+Class balance & \BenignPct\,\% benign, \NLabels{} labels & Rare attacks need counts \\
+Exact duplicates & \RawDup{} rows (\RawDupPct\,\%) & Remove before the split \\
+Copies across days & \CrossDay{} vectors & Day-wise split also leaks \\
+Conflicting labels & \RawConfVec{} vectors, \RawConfRows{} rows & Handle explicitly \\
+NaN or Infinity & \InvalidRows{} rows, 2 rate columns & Impute, fitted on train \\
+Negative values & \NegSentinel{} rows with $-1$ marker only, \NegOther{} others & Flag the marker, clip at 0 \\
+Constant columns & \NConst{} & Remove \\
+Identical columns & \NCopies{} copies & Remove before deduplication \\
+Broken labels & 3 web attack labels, \BrokenRows{} rows & Rewrite the strings \\
+Destination port & 10 ports hold \TopPorts\,\% of flows & Risk of a shortcut \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\question{Which problem found in the audit is the most dangerous for model evaluation, and why?}
+\question{Why does the dataset contain a day with benign traffic only, and why is that day useful?}
+
+\section{Method}
+\subsection{Cleaning}
+The first cleaning steps are fixed rules that estimate nothing from the data. We removed the \NCopies{} columns that repeat another column. We also removed \texttt{Destination Port}:
+several attacks in this testbed always use the same port, and a model could learn the port instead of the behaviour. We repaired the three broken web attack labels, added a binary flag for the
+$-1$ marker, and clipped negative values at zero. This left \FeatClean{} features.
+
+Deduplication followed the column removal. It removed \CleanDup{} rows (\CleanDupPct\,\%), almost twice the number found in the audit, because many flows differ only in a removed column. PortScan shows
+this most clearly: it fell from \RawPortScan{} to \CleanPortScan{} rows, since most scan flows are identical once the port is gone. Finally, we dropped all \ConfRows{} remaining rows of the \ConfVec{} vectors with
+conflicting labels, because there is no way to tell which label is correct. The cleaned dataset has \CleanRows{} flows.
+
+\subsection{Splits and leakage checks}
+The data were split 70/15/15 with seed 42, stratified by the original attack label so that rare attacks appear in every part (Table~\ref{tab:splits}). We hashed every feature vector and intersected the
+three sets; the number of shared vectors between train and validation, train and test, and validation and test is \Overlap{} (Fig.~\ref{ev:overlap}). The row identifiers of each split are stored in a manifest with SHA-256 hashes.
+
+\begin{table}[t]
+\caption{Splits after cleaning}\label{tab:splits}\centering\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Split & Flows & Benign & Attack & Attack, \% \\ \midrule
+\tablerows{splits}\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Preprocessing}
+A scikit-learn \cite{sklearn} pipeline replaces infinite values by missing values, imputes the median, applies $\log(1+x)$, removes constant columns and standardises the result. The medians, the constant columns and the scaling
+parameters were fitted on the training set only and then applied unchanged to the other two sets. The models receive \FeatModel{} features.
+
+\question{Why must duplicates be removed before splitting and not after?}
+\question{Why must column removal come before deduplication? What happens if you drop Destination Port after deduplicating?}
+\question{Which of your preprocessing steps learn from the data, and which do not? Why does the difference matter?}
+
+\subsection{Baselines}
+Both baselines use the same arrays as the MLP. Hyperparameters were chosen by validation PR-AUC on a stratified subsample of \TuneRows{} training flows; the final models were trained on the full training set.
+For logistic regression with balanced class weights we tried \LrGridN{} values of $C$ from 0.001 to 1000. Validation PR-AUC ranged from \LrGridMin{} to \LrGridMax{}, and $C=\LrC$ was chosen.
+For histogram-based gradient boosting we tried \HgbGridN{} combinations of learning rate (0.05, 0.1, 0.2), leaves per tree (31, 127), class weighting (none, balanced) and L2 penalty (1, 10). The range was
+\HgbGridMin{} to \HgbGridMax{}; the chosen model uses a learning rate of \HgbLr{}, \HgbLeaves{} leaves, no class weights, an L2 penalty of \HgbLtwo{} and \HgbIter{} trees. Figs.~\ref{ev:logreg} and~\ref{ev:hgb} show every value tried.
+
+\question{What does each baseline tell you that the MLP results alone cannot?}
+\question{Why do tree-based models often perform well on tabular flow features?}
+
+\subsection{Multilayer perceptron}
+The MLP was written in PyTorch \cite{pytorch} with a hand-written training loop. It has three hidden layers of 512, 256 and 128 units, each followed by ReLU and dropout of \MlpDropout{}, and one output logit, \MlpParams{} parameters in total.
+The loss is binary cross-entropy on logits with a positive-class weight of \PosWeight{}, the ratio of benign to attack flows in the training set. We used Adam with a learning rate of 0.001, weight decay of $10^{-5}$ and
+batches of \MlpBatch{} flows. Training stopped when validation PR-AUC had not improved by at least $10^{-5}$ for \MlpPatience{} epochs, with a limit of \MlpMaxEpochs{}, and the best checkpoint was kept.
+
+Table~\ref{tab:search} lists the \MlpSearchN{} configurations tried. With the same network, the weight \PosWeight{} gave a higher validation PR-AUC than no weighting. The chosen configuration was trained with seeds 42, 43 and 44.
+
+\begin{table}[t]
+\caption{MLP configurations tried (seed 42)}\label{tab:search}\centering\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Hidden units & Learning rate & Pos. weight & Best epoch & Val. PR-AUC \\ \midrule
+\tablerows{mlp_search}\bottomrule
+\end{tabular}
+\end{table}
+
+\question{What does pos\_weight change in the loss, and how did you choose its value?}
+\question{Why is early stopping done on the validation set and never on the test set?}
+
+\subsection{Evaluation protocol}
+PR-AUC is the primary metric. For each model the decision threshold is the one with the highest F1 on the validation set, and the best model is the one with the highest validation PR-AUC. Both choices were fixed before the test set was loaded,
+and each model was evaluated on it once. The difference between the two best models was tested with a paired bootstrap over the test flows.
+Experiments ran on a laptop with an Intel Core i7-13620H, 16\,GB of RAM and an NVIDIA RTX 4050. The MLP was trained on the GPU, the baselines on the CPU. Inference was timed on the CPU for all models.
+
+\section{Results}
+\subsection{MLP training}
+Fig.~\ref{fig:curves} shows the learning curves. Training loss is above validation loss mainly because dropout is active only during training. Validation PR-AUC rises quickly in the first epochs and then improves slowly with visible noise; the best epochs were
+\MlpBestEpochs{}. Over three seeds the validation PR-AUC was \MlpMean{} $\pm$ \MlpStd{} (mean and standard deviation). One run took \MlpTrain{}\,s on average, all three \MlpTrainTotal{}\,s.
+
+\begin{figure*}[t]
+\centering\includegraphics[width=0.92\textwidth]{generated/curves}
+\caption{Learning curves of the MLP for three seeds. Left: training loss (dashed) and validation loss (solid). Right: validation PR-AUC; dots mark the saved checkpoints. The axis of the right plot does not start at zero.}\label{fig:curves}
+\end{figure*}
+
+\question{How large is the variation between seeds, and what does it mean for comparing models?}
+
+\subsection{Comparison on the test set}
+\begin{table*}[t]
+\caption{Results on the test set (\TestRows{} flows). Thresholds were fixed on the validation set. Inference time is per 10\,000 flows on the CPU}\label{tab:test}\centering\footnotesize
+\begin{tabular}{@{}lrrrrrrrrr@{}}
+\toprule
+Model & PR-AUC & F1 & Precision & Recall & FPR & ROC-AUC & Accuracy & Training, s & Inference, ms \\ \midrule
+\tablerows{test_metrics}\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:test} gives the results. Gradient boosting is best on every quality metric. Its PR-AUC exceeds that of the MLP by \DiffPr{}, with a 95\,\% bootstrap confidence interval of [\CiLow{}, \CiHigh{}].
+The difference is therefore larger than the sampling noise of the test set, but small in absolute terms. The gap is easier to see in the errors: the false positive rate is \HgbFpr\,\% for gradient boosting, \MlpFpr\,\% for the MLP and \LrFpr\,\% for logistic regression.
+
+The MLP does not repay its cost here. Gradient boosting trained in \HgbTrain{}\,s on the CPU, while one MLP run needed \MlpTrain{}\,s on a GPU, and the MLP took \MlpInfer{}\,ms to score 10\,000 flows against \HgbInfer{}\,ms.
+Logistic regression is by far the fastest at inference (\LrInfer{}\,ms) but clearly weaker. We would choose gradient boosting for this task.
+
+\subsection{Errors of the best model}
+\begin{figure}[t]
+\centering\includegraphics[width=0.78\columnwidth]{generated/confusion}
+\caption{Confusion matrix of gradient boosting on the test set. Percentages are shares of the true class.}\label{fig:cm}
+\end{figure}
+
+\begin{table}[t]
+\caption{Recall per attack label on the test set. Labels with fewer than 30 flows are given as detected/total}\label{tab:recall}\centering\footnotesize
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Attack label & Flows & Log. reg. & Boosting & MLP, seed 42 \\ \midrule
+\tablerows{recall}\bottomrule
+\end{tabular}
+\end{table}
+
+Gradient boosting raised \HgbFp{} false alarms and missed \HgbFn{} attacks (Fig.~\ref{fig:cm}). The misses are concentrated: \BotMiss{} Bot and \HulkMiss{} DoS Hulk flows make up \BotHulkShare\,\% of them.
+The meaning differs, as Table~\ref{tab:recall} shows. The missed Hulk flows are a tiny part of \HulkAll{}, whereas only \BotHit{} of \BotAll{} Bot flows were detected (\BotRecall\,\%), and the MLP did no better.
+Logistic regression missed all Bot and web attack flows and detected only \LrSsh\,\% of SSH-Patator, although its overall recall looks acceptable. Infiltration, SQL injection and Heartbleed have too few test flows for any conclusion.
+
+We inspected \NInspected{} misclassified flows and compared medians over all errors. Missed Hulk flows are very short fragments: \HulkMissFwd{} forward and \HulkMissBwd{} backward packets in \HulkMissDur{}\,\textmu s, against \HulkHitDur{}\,s for
+detected ones. Missed Bot flows last about \BotMissDur{}\,s and have a median forward payload of \BotMissFwdLen{} bytes, against \BotHitDur{}\,s and \BotHitFwdLen{} bytes for detected ones. Both groups appear to carry almost no attack content that flow
+statistics could show. False alarms are mostly long connections (median \FpDur{}\,s) without backward packets, and \FpHttps{} of \HgbFp{} went to port 443. Many errors are uncertain cases: \FnUnsure\,\% of the missed attacks
+received a probability between 0.1 and 0.9, compared with \AllUnsure\,\% of all flows. The MLP seeds detected only \MlpRescueMin{} to \MlpRescueMax{} of the \HgbFn{} missed attacks, so combining the two models would help little.
+
+\question{Why is PR-AUC the primary metric here and not accuracy? (Useful source: \cite{saito2015}.)}
+\question{Your FPR on the test set means how many false alarms per day for a SOC that sees 1 million flows per day?}
+\question{Is the vendor's claim of 99.9\,\% accuracy meaningful? Explain using your own results.}
+
+\section{Leakage Experiment}
+\subsection{Naive pipeline}
+The naive pipeline contains three deliberate mistakes: duplicates are kept, the preprocessing is fitted on all rows, and the raw rows are split at random. Feature columns, hyperparameters and the threshold rule are the same as before.
+We trained gradient boosting and the MLP (seed 42). The clean test set was not evaluated again; its numbers come from Table~\ref{tab:test} and the same evaluation run.
+
+In the naive split, \Copies{} of \NaiveTest{} test rows (\CopiesPct\,\%) have an exact copy in the training set, and for PortScan the share is \PortScanCopies\,\%. In the clean split the number is zero.
+
+\subsection{Effect on the metrics}
+\begin{table}[t]
+\caption{Naive and clean pipeline, each on its own test set. $\Delta$ is naive minus clean}\label{tab:leak}\centering\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & \multicolumn{3}{c}{Gradient boosting} & \multicolumn{3}{c}{MLP, seed 42} \\ \cmidrule(lr){2-4}\cmidrule(l){5-7}
+Metric & Naive & Clean & $\Delta$ & Naive & Clean & $\Delta$ \\ \midrule
+\tablerows{leakage}\bottomrule
+\end{tabular}
+\end{table}
+
+We expected the naive numbers to be higher. Table~\ref{tab:leak} shows that only recall is: for gradient boosting it rises from \CleanRec\,\% to \NaiveRec\,\%. PR-AUC, F1 and precision are slightly lower, and the false positive rate is \NaiveFprRatio{} times higher.
+The leak is real, but two other effects hide it.
+
+First, the clean result is already close to the maximum, so there is little room for inflation. Second, the naive pipeline also keeps rows whose labels contradict each other. In its test set \Contra{} rows (\ContraPct\,\%) have a feature vector that occurs both as benign
+and as attack, and \HgbFpContra{} of the \NaiveHgbFp{} false positives of gradient boosting fall on them. Without these rows its PR-AUC is \NoContraPr{}, about the same as in the clean pipeline (\HgbPr{}). For the MLP they explain only a part of the difference
+(\MlpNoContraPr{} against \MlpSeedClean{}).
+
+The inflation becomes visible in a single attack class. Gradient boosting detected \BotSeen{} Bot flows that had a copy in the training set (\BotSeenPct\,\%) but only \BotNew{} without one (\BotNewPct\,\%), so the naive pipeline reports \BotNaivePct\,\% recall for Bot where the clean one
+reports \BotRecall\,\%. Part of this gap may exist because flows that repeat are also easier to recognise; our experiment does not separate the two causes. The comparison also has a limit: the two test sets differ in their share of attacks (\NaiveAttack\,\% and \CleanAttack\,\%), so PR-AUC and precision are not strictly comparable.
+
+\team{Step 4 of Task 6: a short paragraph in your own words on why the naive numbers must not be reported as results, even though most of them are not higher here.}
+\question{Which metric changed most between the naive and the clean pipeline, and why?}
+\question{How could a reviewer detect this kind of leakage in someone else's paper?}
+
+\section{Discussion and Limitations}
+The scores in Table~\ref{tab:test} describe performance on new flows from the same testbed and the same five days. They do not show how a model would perform on another network, with other tools or at a later time. Four limitations matter most.
+
+\textit{Random split within days.} Our splits share no feature vector, but flows of one attack session can still be on both sides and be very similar. A near-duplicate is not found by an exact hash. A split by time or by attack campaign would be a stricter test, and we did not run one.
+
+\textit{Label quality.} Engelen et al.\ \cite{engelen2021} and Lanvin et al.\ \cite{lanvin2023} report labelling and traffic capture errors in this dataset. We used the labels as published, so some of our ``errors'' may be wrong labels, and some correct predictions may repeat a wrong label.
+
+\textit{Removing the port.} This decision avoids a shortcut, but it reduces PortScan to \CleanPortScan{} rows, and a scan is hard to recognise from one flow without its port. Our PortScan recall describes the few distinct scan flows that remain.
+
+\textit{Small numbers and narrow uncertainty.} Some attack labels have only two to six test flows. The bootstrap interval covers the choice of test flows only; it does not cover other splits or retraining. Gradient boosting was trained with one seed. Training times of the MLP and the baselines come from different devices.
+
+\section{Conclusion}
+On splits without shared flows, gradient boosting reached a test PR-AUC of \HgbPr{} with a false positive rate of \HgbFpr\,\%. It was better and cheaper than the MLP (\MlpPr{}), so on these features the neural network is not justified by our results. The high averages hide a
+clear weakness: \BotMiss{} of \BotAll{} Bot flows were missed. In the naive pipeline, \CopiesPct\,\% of the test rows were already known from training. The headline metrics did not reveal this, and the clearest sign was an inflated recall on Bot. We conclude that
+similar headline numbers do not prove that a pipeline is sound; the overlap between splits has to be counted. The next step would be a split by time.
+\label{page:end}
+
+\begin{thebibliography}{9}
+\bibitem{sharafaldin2018} I. Sharafaldin, A. H. Lashkari, and A. A. Ghorbani, ``Toward generating a new intrusion detection dataset and intrusion traffic characterization,'' in \textit{Proc. 4th Int. Conf. Information Systems Security and Privacy (ICISSP)}, 2018, pp. 108--116, doi: 10.5220/0006639801080116.
+\bibitem{engelen2021} G. Engelen, V. Rimmer, and W. Joosen, ``Troubleshooting an intrusion detection dataset: the CICIDS2017 case study,'' in \textit{Proc. IEEE Security and Privacy Workshops (SPW)}, 2021, pp. 7--12, doi: 10.1109/SPW53761.2021.00009.
+\bibitem{lanvin2023} M. Lanvin, P.-F. Gimenez, Y. Han, F. Majorczyk, L. M\'e, and \'E. Totel, ``Errors in the CICIDS2017 dataset and the significant differences in detection performances it makes,'' in \textit{Risks and Security of Internet and Systems (CRiSIS 2022)}, LNCS, vol. 13857. Springer, 2023, pp. 18--33, doi: 10.1007/978-3-031-31108-6\_2.
+\bibitem{arp2022} D. Arp \textit{et al.}, ``Dos and don'ts of machine learning in computer security,'' in \textit{Proc. 31st USENIX Security Symp.}, 2022, pp. 3971--3988.
+\bibitem{sklearn} F. Pedregosa \textit{et al.}, ``Scikit-learn: machine learning in Python,'' \textit{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{pytorch} A. Paszke \textit{et al.}, ``PyTorch: an imperative style, high-performance deep learning library,'' in \textit{Advances in Neural Information Processing Systems 32}, 2019.
+\bibitem{saito2015} T. Saito and M. Rehmsmeier, ``The precision-recall plot is more informative than the ROC plot when evaluating binary classifiers on imbalanced datasets,'' \textit{PLOS ONE}, vol. 10, no. 3, p. e0118432, 2015, doi: 10.1371/journal.pone.0118432.
+\bibitem{repo} Team repository, folder ``Deep Learning''. [Online]. Available: \url{https://github.com/Naki-404/triage-demo-crm}
+\end{thebibliography}
+
+\clearpage
+\onecolumn
+\appendices
+\renewcommand{\thefigure}{A\arabic{figure}}
+\setcounter{figure}{0}
+\section{Evidence}
+Each figure shows one cell of an executed notebook with its execution counter and its output. The images were rendered from the saved notebooks by \texttt{report/render\_evidence.py}; only line wrapping was added.
+
+\evidence{t1_labels_per_day}{Task 1: label distribution per day.}{ev:labels}
+\evidence{t1_duplicates}{Task 1: exact duplicates and conflicting labels.}{ev:dup}
+\evidence{t1_audit_table}{Task 1: final audit table.}{ev:audit}
+\evidence{t2_dedup}{Task 2: row counts before and after removing exact duplicates.}{ev:dedup}
+\evidence{t2_conflicts}{Task 2: removal of vectors with conflicting labels and final row count.}{ev:conflicts}
+\evidence{t2_splits}{Task 2: split sizes and label counts per split.}{ev:splits}
+\evidence{t2_overlap}{Task 2: overlap check between splits.}{ev:overlap}
+\evidence{t2_pipeline}{Task 2: preprocessing fitted on train, transform only on validation and test.}{ev:pipeline}
+\evidence{t3_logreg}{Task 3: search loop and all validation results, logistic regression.}{ev:logreg}
+\evidence{t3_hgb}{Task 3: search loop and all validation results, gradient boosting.}{ev:hgb}
+\evidence{t4_model}{Task 4: model class.}{ev:model}
+\evidence{t4_loop}{Task 4: training loop with early stopping on validation PR-AUC.}{ev:loop}
+\evidence{t4_search}{Task 4: configuration search.}{ev:search}
+\evidence{t4_curves}{Task 4: learning curves.}{ev:curves}
+\evidence{t4_seeds}{Task 4: results of the three seeds with mean and standard deviation.}{ev:seeds}
+\evidence{t4_cost}{Task 4: parameter count, training time and inference time.}{ev:cost}
+\evidence{t5_metrics}{Task 5: test set evaluation and metrics of all models.}{ev:metrics}
+\evidence{t5_confusion}{Task 5: confusion matrix of the best model.}{ev:cm}
+\evidence{t5_recall}{Task 5: recall per attack label with counts.}{ev:recall}
+\evidence{t6_pipeline}{Task 6: the naive pipeline.}{ev:naive}
+\evidence{t6_copies}{Task 6: test rows with an exact copy in the training set.}{ev:copies}
+\evidence{t6_metrics}{Task 6: metrics of the naive and the clean pipeline.}{ev:leak}
+\evidence{t6_contradictions}{Task 6: errors on rows with contradictory labels.}{ev:contra}
+
+\clearpage
+\section{Contributions and Disclosure}
+\subsection{Individual contributions}
+\team{One paragraph per member: what they did, which commits (hash), which part they can defend. It must match the Git history.}
+
+\subsection{Reused code, data and models}
+Data: CIC-IDS2017, \texttt{MachineLearningCSV.zip} \cite{sharafaldin2018}. Libraries: PyTorch \cite{pytorch}, scikit-learn \cite{sklearn}, NumPy, pandas and matplotlib, with the versions in \texttt{requirements.txt}. No pretrained model was used.
+
+\subsection{Use of generative AI}
+Tool: Claude Code (Anthropic). It was used to plan the work, to write and run the code of the six notebooks and the report scripts, to prepare the tables and figures, and to draft the text of this report
+except the Introduction, the answers to the task questions and the contribution statement.
+\team{Check that this description is complete and true. Then state what you verified yourselves and how, for example: cells re-run, numbers compared with the notebooks, code read line by line, sources opened.}
+\end{document}

@@ -52,3 +52,11 @@ backups/
 *.safetensors
 models/
 runs/
+
+# Deep Learning assignment: dataset, virtualenv, big split files
+Deep Learning/data/
+Deep Learning/.venv/
+Deep Learning/artifacts/*.npz
+!Deep Learning/artifacts/split_manifest.npz
+Deep Learning/artifacts/*.parquet
+Deep Learning/**/.ipynb_checkpoints/
