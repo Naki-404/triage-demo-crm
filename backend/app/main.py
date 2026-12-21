@@ -2,7 +2,7 @@ import logging
 from pathlib import Path
 
 import sentry_sdk
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sentry_sdk.integrations.fastapi import FastApiIntegration
 from sentry_sdk.integrations.starlette import StarletteIntegration
@@ -124,6 +124,9 @@ def _mount_frontend(app: FastAPI) -> None:
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str):
+        # Unknown API routes and dotfiles are not pages: a 404, not the SPA shell with 200
+        if path == "api" or path.startswith("api/") or any(part.startswith(".") for part in path.split("/")):
+            raise HTTPException(status_code=404, detail="Not found")
         candidate = (static_dir / path).resolve()
         if path and candidate.is_file() and static_dir.resolve() in candidate.parents:
             return FileResponse(candidate)

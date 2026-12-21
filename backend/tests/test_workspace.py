@@ -220,6 +220,7 @@ def test_task_visibility_and_delete_rules(client, db):
     assert client.get(f"/api/tasks/{mine}").status_code == 404
     assert client.patch(f"/api/tasks/{mine}", json={"title": "x"}).status_code == 404
     assert client.post(f"/api/tasks/{mine}/comments", json={"body": "x"}).status_code == 404
+    assert client.get(f"/api/tasks/{mine}/comments").status_code == 404  # comments follow task visibility
     assert client.delete(f"/api/tasks/{tid}").status_code == 204
 
 

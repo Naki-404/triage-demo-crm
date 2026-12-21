@@ -170,3 +170,19 @@ def test_api_docs_only_outside_production(monkeypatch):
 
     assert set(paths("development").values()) == {200}
     assert set(paths("production").values()) == {404}
+
+
+def test_spa_fallback_does_not_answer_api_or_dotfiles(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<!doctype html><title>spa</title>", encoding="utf-8")
+    monkeypatch.setattr(settings, "STATIC_DIR", str(tmp_path))
+    web = TestClient(create_app())
+    assert web.get("/customers/42").text.startswith("<!doctype html>")  # client-side route
+    for path in ("/api/no-such-route", "/api", "/.env", "/.git/config", "/assets/../.env"):
+        r = web.get(path)
+        assert r.status_code == 404, path
+        assert "<!doctype html>" not in r.text, path

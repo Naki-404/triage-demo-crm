@@ -132,9 +132,8 @@ def _comment_out(db: Session, c: TaskComment) -> TaskCommentOut:
 
 
 @router.get("/{task_id}/comments", response_model=list[TaskCommentOut])
-def list_comments(task_id: int, db: Session = Depends(get_db), _: User = Depends(ANY_ROLE)):
-    if db.get(Task, task_id) is None:
-        raise HTTPException(status_code=404, detail="Not found")
+def list_comments(task_id: int, db: Session = Depends(get_db), user: User = Depends(ANY_ROLE)):
+    _task_for_user(db, task_id, user)  # the same visibility as the task itself
     rows = db.query(TaskComment).filter(TaskComment.task_id == task_id).order_by(TaskComment.id).all()
     return [_comment_out(db, c) for c in rows]
 
