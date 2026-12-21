@@ -4,9 +4,9 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from app.demo_data import DEMO_CLIENTS, populate
+from app.demo_data import DEMO_CLIENTS, DEMO_LEADS, DEMO_TASKS, populate
 from app.iin import check_digit
-from app.models import Client, Contract, ContractStatus, Installment, InstallmentStatus, Payment, PaymentStatus
+from app.models import Client, Contract, ContractStatus, Installment, InstallmentStatus, Lead, LeadStage, Payment, PaymentStatus, Task, TaskStatus
 
 
 def _login(client, username="admin", password="Admin-2026!"):
@@ -91,6 +91,39 @@ def test_demo_has_nothing_in_the_future_and_can_be_reset(client, db_session):
     assert all(c.created_at <= now for c in db_session.query(Client))
     assert reset(db_session) == DEMO_CLIENTS
     assert db_session.query(Client).filter(Client.meta_json.isnot(None)).count() == 0
+    assert db_session.query(Lead).count() == 0 and db_session.query(Task).count() == 0
+
+
+def test_demo_desk_is_consistent_and_added_to_an_older_demo_year(client, db_session):
+    from datetime import datetime
+
+    def fill():
+        return populate(db_session, lambda name: f"{name.title()}-2026!")
+
+    counts = fill()
+    assert (counts["leads"], counts["tasks"]) == (DEMO_LEADS, DEMO_TASKS)
+    now = datetime.now()
+    owners = {c.id: c.owner_id for c in db_session.query(Client)}
+    leads = db_session.query(Lead).all()
+    assert {lead.stage for lead in leads} == set(LeadStage)
+    for lead in leads:
+        assert lead.created_at <= lead.updated_at <= now
+        assert (lead.client_id is not None) == (lead.stage == LeadStage.won)
+        assert lead.client_id is None or owners[lead.client_id] == lead.owner_id
+    for task in db_session.query(Task):
+        assert task.assignee_id == owners[task.client_id] and task.created_at <= now
+        assert (task.completed_at is not None) == (task.status == TaskStatus.done)
+        assert task.completed_at is None or task.created_at <= task.completed_at <= now
+    again = fill()
+    assert again["leads"] == again["tasks"] == 0
+
+    # a database whose demo year was created before leads and tasks existed
+    for task in db_session.query(Task).all():
+        db_session.delete(task)
+    db_session.query(Lead).delete()
+    db_session.commit()
+    again = fill()
+    assert (again["clients"], again["leads"], again["tasks"]) == (0, DEMO_LEADS, DEMO_TASKS)
 
 
 def test_month_start_rolls_over_both_ways():

@@ -25,16 +25,27 @@ from .models import (
     Enrollment,
     Installment,
     InstallmentStatus,
+    Lead,
+    LeadStage,
     Package,
     PackageItem,
     Payment,
     PaymentStatus,
+    Task,
+    TaskComment,
+    TaskPriority,
+    TaskStatus,
     User,
     UserRole,
+    utcnow,
 )
 
 DEMO_SEED = 2026
 DEMO_CLIENTS = 320
+ALMATY_UTC_OFFSET = 5  # the database keeps UTC, the office hours below are Almaty time
+DEMO_LEADS = 60
+DEMO_TASKS = 45
+DEMO_LEAD_DOMAIN = "lead.example.kz"  # marks demo leads: the table has no metadata column
 DEMO_MARKER = json.dumps({"demo": True})
 TWO = Decimal("0.01")
 
@@ -76,6 +87,15 @@ NOTE_TEMPLATES = [
     "Уточнить удобное время для звонка.",
     "Договорились о встрече в офисе.",
 ]
+
+LEAD_SOURCES = ["site", "phone", "instagram", "referral", "2gis"]
+LEAD_COMMENTS = ["Спрашивает расписание вечерней группы", "Хочет оплату в рассрочку", "Сравнивает с другими курсами", "Перезвонить после обеда",
+                 "Нужен договор на компанию", None, None]
+TASK_TEMPLATES = [("Позвонить по оплате", "Уточнить дату ближайшего платежа"), ("Отправить программу курса", None),
+                  ("Согласовать время пробного занятия", None), ("Подготовить справку об обучении", "Справка нужна работодателю"),
+                  ("Напомнить про подписание договора", None), ("Предложить следующий курс", "Клиент закончил обучение"),
+                  ("Проверить скан удостоверения", None)]
+TASK_COMMENTS = ["Не взял трубку, попробую завтра.", "Договорились, жду ответа на почту.", "Клиент попросил перенести на следующую неделю."]
 
 
 def _money(value: Decimal) -> Decimal:
@@ -139,12 +159,13 @@ def _ensure_catalogue(db: Session) -> tuple[list[Course], list[Package]]:
 
 def populate(db: Session, password_for, today: date | None = None) -> dict[str, int]:
     """Add the demo year once; returns what was created (all zeros when it is already there)."""
-    counts = {"managers": 0, "clients": 0, "enrollments": 0, "contracts": 0, "installments": 0, "payments": 0, "notes": 0}
+    counts = {"managers": 0, "clients": 0, "enrollments": 0, "contracts": 0, "installments": 0, "payments": 0, "notes": 0, "leads": 0, "tasks": 0}
+    today = today or date.today()
     if db.query(Client).filter(Client.meta_json == DEMO_MARKER).first():
+        counts.update(_populate_desk(db, today))  # a demo year made before leads and tasks existed
         return counts
     rng = random.Random(DEMO_SEED)
-    today = today or date.today()
-    now = datetime.combine(today, datetime.now().time()) if today == date.today() else datetime.combine(today, datetime.max.time())
+    now = utcnow() if today == date.today() else datetime.combine(today, datetime.max.time())
     managers = _ensure_staff(db, password_for)
     counts["managers"] = len(managers)
     courses, _packages = _ensure_catalogue(db)
@@ -158,7 +179,7 @@ def populate(db: Session, password_for, today: date | None = None) -> dict[str, 
                 used_iins.add(iin)
                 break
         name = _name(rng)
-        created = datetime.combine(today - timedelta(days=rng.randint(0, 365)), datetime.min.time()) + timedelta(hours=rng.randint(9, 19), minutes=rng.randint(0, 59))
+        created = datetime.combine(today - timedelta(days=rng.randint(0, 365)), datetime.min.time()) + timedelta(hours=rng.randint(9, 19) - ALMATY_UTC_OFFSET, minutes=rng.randint(0, 59))
         created = min(created, now - timedelta(hours=1))
         client = Client(
             name=name, iin=iin, phone=_phone(rng) if rng.random() > 0.04 else None,
@@ -224,7 +245,7 @@ def populate(db: Session, password_for, today: date | None = None) -> dict[str, 
                 db.add(Installment(contract_id=contract.id, seq=seq, due_date=due, amount_kzt=amount, status=inst_status))
                 counts["installments"] += 1
             if inst_status == InstallmentStatus.paid:
-                paid_at = datetime.combine(due + timedelta(days=rng.randint(-3, 4)), datetime.min.time()) + timedelta(hours=rng.randint(9, 21), minutes=rng.randint(0, 59))
+                paid_at = datetime.combine(due + timedelta(days=rng.randint(-3, 4)), datetime.min.time()) + timedelta(hours=rng.randint(9, 21) - ALMATY_UTC_OFFSET, minutes=rng.randint(0, 59))
                 paid_at = min(paid_at, now - timedelta(minutes=rng.randint(5, 600)))  # never in the future
                 if rng.random() < 0.03:
                     db.add(Payment(contract_id=contract.id, amount_kzt=amount, status=PaymentStatus.failed, card_last4=f"{rng.randint(0, 9999):04d}",
@@ -235,7 +256,57 @@ def populate(db: Session, password_for, today: date | None = None) -> dict[str, 
                 counts["payments"] += 1
         db.flush()
     db.commit()
+    counts.update(_populate_desk(db, today))
     return counts
+
+
+def _populate_desk(db: Session, today: date) -> dict[str, int]:
+    """Leads and tasks of the demo sales desk; skipped when demo leads exist. Its own generator, so the demo year stays as it was."""
+    if db.query(Lead).filter(Lead.email.like(f"%@{DEMO_LEAD_DOMAIN}")).first():
+        return {"leads": 0, "tasks": 0}
+    rng = random.Random(DEMO_SEED + 1)
+    now = utcnow() if today == date.today() else datetime.combine(today, datetime.max.time())
+    managers = db.query(User).filter(User.role == UserRole.manager).order_by(User.id).all()
+    courses = db.query(Course).filter(Course.is_active.is_(True)).order_by(Course.id).all()
+
+    def moment(days_ago: int) -> datetime:
+        at = datetime.combine(today - timedelta(days=days_ago), datetime.min.time()) + timedelta(hours=rng.randint(9, 18) - ALMATY_UTC_OFFSET, minutes=rng.randint(0, 59))
+        return min(at, now - timedelta(minutes=rng.randint(5, 300)))
+
+    converted: set[int] = set()
+    for n in range(DEMO_LEADS):
+        stage = rng.choices(list(LeadStage), weights=[25, 22, 14, 12, 14, 13])[0]
+        created = moment(rng.randint(0, 20) if stage == LeadStage.new else rng.randint(5, 90))
+        owner, name, client = rng.choice(managers), _name(rng), None
+        if stage == LeadStage.won:  # a won lead is a client of the same manager, who came after the lead
+            client = db.query(Client).filter(Client.meta_json == DEMO_MARKER, Client.owner_id == owner.id, Client.created_at >= created,
+                                             Client.id.notin_(converted)).order_by(Client.created_at).first()
+            if client is None:
+                stage = LeadStage.offer
+            else:
+                converted.add(client.id)
+                name = client.name
+        first, last = name.lower().translate(TRANSLIT).split()[:2]
+        db.add(Lead(name=name, phone=client.phone if client else _phone(rng), email=f"{first}.{last}{n}@{DEMO_LEAD_DOMAIN}", source=rng.choice(LEAD_SOURCES),
+                    stage=stage, comment=rng.choice(LEAD_COMMENTS), course_id=rng.choice(courses).id, owner_id=owner.id,
+                    client_id=client.id if client else None, created_at=created, updated_at=client.created_at if client else created))
+
+    clients = db.query(Client).filter(Client.meta_json == DEMO_MARKER).order_by(Client.id).all()
+    for client in rng.sample(clients, k=min(DEMO_TASKS, len(clients))):
+        title, description = rng.choice(TASK_TEMPLATES)
+        done = rng.random() < 0.35
+        created = max(moment(rng.randint(1, 30)), client.created_at)
+        task = Task(title=title, description=description, client_id=client.id, assignee_id=client.owner_id, created_by=client.owner_id,
+                    due_date=created.date() + timedelta(days=rng.randint(1, 21)), created_at=created,
+                    priority=rng.choices(list(TaskPriority), weights=[2, 6, 3])[0], status=TaskStatus.done if done else TaskStatus.open,
+                    completed_at=min(created + timedelta(days=rng.randint(0, 5), hours=2), now) if done else None)
+        db.add(task)
+        db.flush()
+        if rng.random() < 0.4:
+            db.add(TaskComment(task_id=task.id, author_id=client.owner_id, body=rng.choice(TASK_COMMENTS),
+                               created_at=min(created + timedelta(hours=rng.randint(1, 20)), now)))
+    db.commit()
+    return {"leads": DEMO_LEADS, "tasks": min(DEMO_TASKS, len(clients))}
 
 
 def reset(db: Session) -> int:
@@ -243,6 +314,11 @@ def reset(db: Session) -> int:
     ids = [cid for (cid,) in db.query(Client.id).filter(Client.meta_json == DEMO_MARKER).all()]
     if not ids:
         return 0
+    task_ids = [tid for (tid,) in db.query(Task.id).filter(Task.client_id.in_(ids)).all()]
+    db.query(TaskComment).filter(TaskComment.task_id.in_(task_ids)).delete(synchronize_session=False)
+    db.query(Task).filter(Task.id.in_(task_ids)).delete(synchronize_session=False)
+    db.query(Lead).filter(Lead.email.like(f"%@{DEMO_LEAD_DOMAIN}")).delete(synchronize_session=False)
+    db.query(Lead).filter(Lead.client_id.in_(ids)).update({"client_id": None}, synchronize_session=False)  # leads added by hand stay
     contract_ids = [cid for (cid,) in db.query(Contract.id).filter(Contract.client_id.in_(ids)).all()]
     db.query(Payment).filter(Payment.contract_id.in_(contract_ids)).delete(synchronize_session=False)
     db.query(Installment).filter(Installment.contract_id.in_(contract_ids)).delete(synchronize_session=False)
