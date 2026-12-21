@@ -1,0 +1,158 @@
+/*
+ * The ui/ primitives (Field, Button, StatusPill, ErrorNotice, ConfirmDialog) read the theme tokens. Inside the
+ * terminal those are re-pointed at the lab tokens, so every primitive works on a lab surface in both themes
+ * and the light theme never puts paper-coloured controls on the terminal.
+ */
+.lab {
+  --q-ink: var(--q-lab-ink);
+  --q-ink-2: color-mix(in srgb, var(--q-lab-ink) 72%, var(--q-lab-dim));
+  --q-ink-3: var(--q-lab-dim);
+  --q-line: var(--q-lab-line);
+  --q-line-strong: color-mix(in srgb, var(--q-lab-ink) 26%, transparent);
+  --q-control-border: var(--q-lab-control-border);
+  --q-hover: color-mix(in srgb, var(--q-lab-ink) 6%, transparent);
+  --q-surface: var(--q-lab-surface);
+  --q-surface-2: var(--q-lab-surface);
+  --q-sunken: var(--q-lab-bg);
+  --q-ok: var(--q-lab-ok);
+  --q-warn: var(--q-lab-warn);
+  --q-danger: var(--q-lab-danger);
+  --q-kok: var(--q-lab-ink);
+  --q-kok-soft: color-mix(in srgb, var(--q-lab-ink) 12%, transparent);
+  --q-focus: var(--q-hazard);
+  --q-gold: var(--q-hazard);
+  --q-gold-ink: var(--q-hazard-dark);
+  --q-gold-soft: color-mix(in srgb, var(--q-hazard) 14%, transparent);
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--q-lab-line);
+  border-radius: var(--q-r-lg);
+  background: var(--q-lab-bg);
+  color: var(--q-lab-ink);
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-sm);
+  line-height: 1.6;
+  color-scheme: dark;
+}
+
+/* the hazard rule: a 4px band of diagonal stripes, a pattern and not a colour wash */
+.hazard {
+  height: 4px;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--q-hazard) 0 6px,
+    var(--q-hazard-dark) 6px 12px
+  );
+}
+
+.bar {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--q-4);
+  padding: var(--q-3) var(--q-5);
+  border-bottom: 1px solid var(--q-lab-line);
+  background: var(--q-lab-surface);
+}
+
+.title {
+  margin: 0;
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-sm);
+  font-weight: 500;
+  color: var(--q-lab-ink);
+}
+
+.meta {
+  font-size: var(--q-text-xs);
+  color: var(--q-lab-dim);
+  white-space: nowrap;
+}
+
+.note {
+  margin: 0;
+  padding: var(--q-3) var(--q-5) 0;
+  font-family: var(--q-font-ui);
+  font-size: var(--q-text-sm);
+  color: var(--q-lab-dim);
+}
+
+.body {
+  padding: var(--q-4) var(--q-5) var(--q-5);
+}
+
+.body pre,
+.body code {
+  font-family: var(--q-font-mono);
+}
+
+.body pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.body table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.body th,
+.body td {
+  padding: 6px var(--q-3) 6px 0;
+  border-bottom: 1px solid var(--q-lab-line);
+  text-align: left;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+
+.body th {
+  font-weight: 500;
+  color: var(--q-lab-dim);
+}
+
+.body dl {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--q-1) var(--q-4);
+  margin: 0;
+}
+
+.body dt {
+  color: var(--q-lab-dim);
+}
+
+.body dd {
+  margin: 0;
+}
+
+.body a {
+  color: var(--q-lab-ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.body :focus-visible {
+  outline: 2px solid var(--q-hazard);
+  outline-offset: 2px;
+}
+
+.line {
+  margin: 0;
+}
+
+.ok {
+  color: var(--q-lab-ok);
+}
+
+.warn {
+  color: var(--q-lab-warn);
+}
+
+.danger {
+  color: var(--q-lab-danger);
+}
+
+.dim {
+  color: var(--q-lab-dim);
+}

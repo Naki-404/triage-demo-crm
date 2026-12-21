@@ -1,0 +1,9 @@
+.money {
+  font-family: var(--q-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.emphasis {
+  color: var(--q-gold);
+}

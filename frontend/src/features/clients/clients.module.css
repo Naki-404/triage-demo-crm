@@ -1,0 +1,322 @@
+/* Clients module: list toolbar, card layout, forms, notes, documents. Tokens only (styles/tokens.css). */
+
+.mono {
+  font-family: var(--q-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--q-ink-3);
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.email {
+  overflow-wrap: anywhere;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-6);
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------------ list */
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--q-4);
+  margin-bottom: var(--q-6);
+}
+
+.search {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--q-2);
+  flex: 1 1 320px;
+  max-width: 520px;
+}
+
+.search > :first-child {
+  flex: 1;
+}
+
+.exports {
+  display: flex;
+  gap: var(--q-2);
+}
+
+.clientLink {
+  color: var(--q-ink);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.clientLink:hover {
+  color: var(--q-kok);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ------------------------------------------------------------------ card */
+
+.summary {
+  margin-bottom: var(--q-10);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--q-10);
+  align-items: start;
+}
+
+@media (max-width: 1280px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-10);
+  min-width: 0;
+}
+
+.profile {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--q-2) var(--q-4);
+  margin: 0;
+  font-size: var(--q-text-md);
+}
+
+.profile dt {
+  color: var(--q-ink-3);
+}
+
+.profile dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.panelNote {
+  margin: 0;
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-3);
+}
+
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--q-3);
+}
+
+/* ------------------------------------------------------------------ forms */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-4);
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: var(--q-4);
+}
+
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--q-2);
+  padding-top: var(--q-4);
+  border-top: 1px solid var(--q-line);
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.legend {
+  margin-bottom: var(--q-1);
+  padding: 0;
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-2);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--q-3);
+  min-height: 36px;
+  padding: var(--q-2) var(--q-3);
+  border: 1px solid var(--q-line);
+  border-radius: var(--q-r);
+  cursor: pointer;
+  transition: background-color var(--q-dur-fast) var(--q-ease), border-color var(--q-dur-fast) var(--q-ease);
+}
+
+.choice:hover {
+  background: var(--q-hover);
+}
+
+.choice:has(input:checked) {
+  border-color: var(--q-line-strong);
+  background: var(--q-surface-2);
+}
+
+.choice input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--q-kok);
+}
+
+.choiceLabel {
+  flex: 1;
+  min-width: 0;
+}
+
+.segmented {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--q-2);
+}
+
+.segmented .choice {
+  flex: 1 1 140px;
+}
+
+/* Total line of the contract form: label left, figure right, over the ledger double rule. */
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--q-4);
+  padding-top: var(--q-3);
+  border-top: var(--q-double-rule);
+}
+
+.totalLabel {
+  color: var(--q-ink-2);
+}
+
+.totalFigure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--q-1);
+  font-size: var(--q-text-lg);
+}
+
+.perMonth {
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-3);
+}
+
+/* ------------------------------------------------------------------ notes */
+
+.noteForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-3);
+}
+
+.noteForm .formActions {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.notes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-2);
+  padding: var(--q-4) 0;
+  border-bottom: 1px solid var(--q-line);
+}
+
+.note:first-child {
+  padding-top: 0;
+}
+
+.noteBody {
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.noteMeta {
+  display: flex;
+  gap: var(--q-3);
+  margin: 0;
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-xs);
+  color: var(--q-ink-3);
+}
+
+/* ------------------------------------------------------------------ documents */
+
+.upload {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(160px, 1fr) auto;
+  align-items: end;
+  gap: var(--q-3);
+  padding: var(--q-4);
+  border: 1px dashed var(--q-line-strong);
+  border-radius: var(--q-r);
+}
+
+@media (max-width: 720px) {
+  .upload {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fileInput {
+  padding: 6px var(--q-3);
+}
+
+.fileInput::file-selector-button {
+  margin-right: var(--q-3);
+  padding: var(--q-1) var(--q-3);
+  border: 1px solid var(--q-line-strong);
+  border-radius: var(--q-r-sm);
+  background: var(--q-surface-2);
+  color: var(--q-ink);
+  font: inherit;
+  font-size: var(--q-text-sm);
+  cursor: pointer;
+}
+
+.rowLink {
+  color: var(--q-kok);
+  text-underline-offset: 3px;
+}
+
+.rowActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--q-2);
+}

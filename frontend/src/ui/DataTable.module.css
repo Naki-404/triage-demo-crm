@@ -1,0 +1,124 @@
+.wrap {
+  position: relative; /* clips absolutely placed screen-reader text of wide tables */
+  width: 100%;
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--q-text-md);
+}
+
+.caption {
+  caption-side: top;
+  text-align: left;
+  padding-bottom: var(--q-2);
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-2);
+}
+
+.table th {
+  padding: var(--q-2) var(--q-3);
+  border-bottom: var(--q-double-rule);
+  text-align: left;
+  font-size: var(--q-text-sm);
+  font-weight: 500;
+  color: var(--q-ink-2);
+  white-space: nowrap;
+}
+
+.table td {
+  height: 44px;
+  padding: var(--q-2) var(--q-3);
+  border-bottom: 1px solid var(--q-line);
+  vertical-align: middle;
+}
+
+.table tbody tr {
+  transition: background-color var(--q-dur-fast) var(--q-ease);
+}
+
+.table tbody tr:hover {
+  background: var(--q-hover);
+}
+
+.table tbody tr:focus-within {
+  background: var(--q-kok-soft);
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 0;
+}
+
+.table th:last-child,
+.table td:last-child {
+  padding-right: 0;
+}
+
+.table .end {
+  text-align: right;
+  font-family: var(--q-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table th.end {
+  font-family: var(--q-font-ui);
+}
+
+@media (max-width: 1440px) {
+  .table th,
+  .table th.end {
+    white-space: normal;
+  }
+
+  .table th,
+  .table td {
+    padding-inline: var(--q-2);
+  }
+
+  /* a date may drop its time to a second line; figures (.end) stay whole */
+  .table td:not(.end) time,
+  .table td:not(.end) :global(.q-num) {
+    white-space: normal;
+  }
+}
+
+.muted td {
+  color: var(--q-ink-3);
+}
+
+.sort {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--q-1);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sort:hover {
+  color: var(--q-ink);
+}
+
+.sort:focus-visible {
+  outline: 2px solid var(--q-focus);
+  outline-offset: 2px;
+  border-radius: var(--q-r-sm);
+}
+
+.table a {
+  color: var(--q-ink);
+  text-decoration: none;
+}
+
+.table a:hover {
+  color: var(--q-kok);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

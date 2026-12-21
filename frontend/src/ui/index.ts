@@ -1,0 +1,23 @@
+// Public surface of the design system; feature code imports from "../../ui".
+export { BarChart, type BarChartProps, type BarDatum } from "./BarChart";
+export { Button, ButtonLink, buttonClass, type ButtonProps, type ButtonSize, type ButtonVariant } from "./Button";
+export { ConfirmDialog, type ConfirmDialogProps } from "./ConfirmDialog";
+export { DataState, ErrorNotice, type DataStateProps } from "./DataState";
+export { DataTable, type Column, type DataTableProps, type SortDirection, type SortState } from "./DataTable";
+export { Dialog, type DialogProps } from "./Dialog";
+export { FilterChips, type Chip } from "./FilterChips";
+export { Field, Input, Select, Textarea, type FieldControlProps, type FieldProps } from "./Field";
+export * from "./icons";
+export { LabLine, LabSurface, type LabSurfaceProps } from "./LabSurface";
+export { LineChart, type LineChartProps, type LinePoint } from "./LineChart";
+export { Money, type MoneyProps } from "./Money";
+export { Num } from "./Num";
+export { PageHeader, RouteFocusContext, type PageHeaderProps } from "./PageHeader";
+export { Pager, type PagerProps } from "./Pager";
+export { SearchForm, type SearchFormProps } from "./SearchForm";
+export { Section } from "./Section";
+export { Stat, StatRow, type StatProps } from "./Stat";
+export { LabelPill, StatusPill, type Tone } from "./StatusPill";
+export { Tabs, type TabItem, type TabsProps } from "./Tabs";
+export { ToastProvider, useToast, type ToastInput, type ToastTone } from "./Toast";
+export { UiLangContext, useUiText, type UiLang } from "./uiText";

@@ -1,0 +1,94 @@
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 440px);
+  min-height: 100vh;
+  background: var(--q-bg);
+}
+
+/* The one moment of the screen: a ledger sheet, ruled rows and a double margin rule in gold. */
+.ledger {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--q-12);
+  border-right: 1px solid var(--q-line);
+  background-color: var(--q-surface);
+  background-image:
+    linear-gradient(90deg, transparent 95px, var(--q-gold) 95px, var(--q-gold) 96px, transparent 96px, transparent 99px, var(--q-gold) 99px, var(--q-gold) 100px, transparent 100px),
+    repeating-linear-gradient(180deg, transparent 0 31px, var(--q-line) 31px 32px);
+  background-size: 100% 100%, 100% 32px;
+}
+
+.ledgerText {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-2);
+  margin-left: 104px;
+  max-width: 520px;
+}
+
+.mark {
+  margin: 0;
+  font-family: var(--q-font-display);
+  font-size: var(--q-text-3xl);
+  line-height: 1.1;
+  color: var(--q-ink);
+}
+
+.tagline {
+  margin: 0;
+  font-size: var(--q-text-lg);
+  color: var(--q-ink-2);
+}
+
+.formSide {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: var(--q-12) var(--q-8);
+}
+
+.corner {
+  position: absolute;
+  top: var(--q-5);
+  right: var(--q-5);
+  display: flex;
+  align-items: center;
+  gap: var(--q-2);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-4);
+  width: 100%;
+  max-width: 320px;
+}
+
+.title {
+  margin: 0;
+  font-family: var(--q-font-display);
+  font-size: var(--q-text-2xl);
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.company {
+  margin: calc(-1 * var(--q-3)) 0 var(--q-2);
+  color: var(--q-ink-3);
+}
+
+.submit {
+  width: 100%;
+  margin-top: var(--q-1);
+}
+
+@media (max-width: 860px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ledger {
+    display: none;
+  }
+}

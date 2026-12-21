@@ -1,0 +1,140 @@
+.stats {
+  margin-bottom: var(--q-10);
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 360px);
+  gap: var(--q-10);
+  align-items: start;
+  margin-top: var(--q-10);
+}
+
+.main,
+.rail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.sub,
+.subInline {
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-xs);
+  color: var(--q-ink-3);
+  white-space: nowrap;
+}
+
+a.sub {
+  text-decoration: none;
+}
+
+a.sub:hover {
+  color: var(--q-ink);
+}
+
+.subText {
+  font-size: var(--q-text-xs);
+  color: var(--q-ink-3);
+}
+
+.late {
+  color: var(--q-danger);
+  white-space: nowrap;
+  font-size: var(--q-text-sm);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--q-4);
+  padding: var(--q-2) 0;
+  border-bottom: 1px solid var(--q-line);
+}
+
+.more {
+  margin: var(--q-2) 0 0;
+  font-size: var(--q-text-sm);
+}
+
+.ranked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rankLine {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--q-4);
+  font-size: var(--q-text-sm);
+}
+
+.track {
+  height: 4px;
+  margin-top: var(--q-1);
+  border-radius: 2px;
+  background: var(--q-line);
+}
+
+.bar,
+.barLead {
+  height: 100%;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--q-ink-3);
+}
+
+.barLead {
+  background: var(--q-gold);
+}
+
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-1);
+  margin: var(--q-2) 0 0;
+  padding-top: var(--q-2);
+  border-top: var(--q-double-rule);
+}
+
+.facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--q-4);
+  font-size: var(--q-text-sm);
+}
+
+.facts dt {
+  color: var(--q-ink-2);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+/* The viewport includes the sidebar: below this width the rail squeezes the tables. */
+@media (max-width: 1280px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

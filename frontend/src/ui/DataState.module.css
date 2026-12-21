@@ -1,0 +1,56 @@
+.loading,
+.empty {
+  margin: 0;
+  padding: var(--q-6) 0;
+  color: var(--q-ink-3);
+}
+
+.stale {
+  opacity: 0.6;
+  transition: opacity var(--q-dur) var(--q-ease);
+}
+
+.error {
+  display: grid;
+  gap: var(--q-1);
+  padding: var(--q-4) var(--q-4) var(--q-4) var(--q-5);
+  border-left: 2px solid var(--q-danger);
+  background: color-mix(in srgb, var(--q-danger) 7%, transparent);
+  border-radius: 0 var(--q-r) var(--q-r) 0;
+}
+
+.error p {
+  margin: 0;
+}
+
+.errorTitle {
+  font-weight: 500;
+  color: var(--q-ink);
+}
+
+.status {
+  font-family: var(--q-font-mono);
+  font-weight: 400;
+  color: var(--q-ink-3);
+}
+
+.detail {
+  color: var(--q-ink-2);
+  overflow-wrap: anywhere;
+}
+
+.request {
+  font-size: var(--q-text-xs);
+  color: var(--q-ink-3);
+}
+
+.request code {
+  font-family: var(--q-font-mono);
+  color: var(--q-ink-2);
+  user-select: all;
+}
+
+.retry {
+  justify-self: start;
+  margin-top: var(--q-2);
+}

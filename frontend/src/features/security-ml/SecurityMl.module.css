@@ -1,0 +1,328 @@
+/* Security / ML page. Everything below the intro sits on LabSurface (dark in both themes). */
+
+.page {
+  display: grid;
+  gap: var(--q-6);
+}
+
+.about {
+  max-width: 72ch;
+  margin: 0;
+  color: var(--q-ink-2);
+  line-height: 1.6;
+}
+
+.about code {
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-sm);
+  color: var(--q-ink);
+}
+
+.adminNote {
+  margin: 0;
+  color: var(--q-ink-3);
+  font-size: var(--q-text-sm);
+}
+
+/* vertical rhythm inside a LabSurface (LabSurface itself re-points the ui tokens at the lab palette) */
+.stack {
+  display: grid;
+  gap: var(--q-4);
+  color: var(--q-ink);
+}
+
+/* ---------------------------------------------------------------- status */
+
+.stateLine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--q-2) var(--q-3);
+}
+
+.errorText {
+  margin: 0;
+  padding: var(--q-3);
+  border-left: 2px solid var(--q-lab-danger);
+  background: var(--q-lab-surface);
+  color: var(--q-lab-ink);
+}
+
+.meaning {
+  margin: 0;
+  max-width: 80ch;
+  font-family: var(--q-font-ui);
+  color: var(--q-ink-2);
+}
+
+.facts dd code,
+.facts dt code {
+  color: var(--q-lab-ink);
+}
+
+.features {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--q-1) var(--q-6);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.features li {
+  display: grid;
+  grid-template-columns: 2ch 1fr;
+  gap: var(--q-2);
+}
+
+.features .index {
+  color: var(--q-lab-dim);
+  text-align: right;
+}
+
+.featureName {
+  display: block;
+}
+
+.featureMeaning {
+  display: block;
+  font-family: var(--q-font-ui);
+  font-size: var(--q-text-xs);
+  color: var(--q-lab-dim);
+}
+
+.fill {
+  display: grid;
+  gap: var(--q-1);
+  max-width: 320px;
+}
+
+.track {
+  display: block;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--q-lab-line);
+  overflow: hidden;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  background: var(--q-hazard);
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--q-3);
+}
+
+.toolbar > :first-child {
+  width: 200px;
+}
+
+/* ---------------------------------------------------------------- recent table */
+
+.tableWrap {
+  overflow-x: auto;
+}
+
+.table {
+  min-width: 860px;
+}
+
+.table caption {
+  caption-side: top;
+  padding-bottom: var(--q-2);
+  text-align: left;
+  color: var(--q-lab-dim);
+}
+
+.table .num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.score {
+  font-size: var(--q-text-md);
+  font-weight: 500;
+}
+
+.route {
+  overflow-wrap: anywhere;
+}
+
+.method {
+  margin-right: var(--q-2);
+  color: var(--q-lab-dim);
+}
+
+.context {
+  display: block;
+  color: var(--q-lab-dim);
+  font-size: var(--q-text-xs);
+}
+
+.requestId {
+  display: block;
+  color: var(--q-lab-dim);
+  font-size: var(--q-text-xs);
+  user-select: all;
+}
+
+/* ---------------------------------------------------------------- top features bars */
+
+.bars {
+  display: grid;
+  gap: 2px;
+  min-width: 220px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--q-text-xs);
+}
+
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(96px, 1fr) 72px 4ch;
+  align-items: center;
+  gap: var(--q-2);
+}
+
+.bars .track {
+  height: 4px;
+}
+
+.bars .pct {
+  text-align: right;
+  color: var(--q-lab-ink);
+}
+
+.barName {
+  color: var(--q-lab-dim);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- playground */
+
+.form {
+  display: grid;
+  gap: var(--q-4);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 200px), 1fr));
+  gap: var(--q-4);
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--q-2);
+}
+
+.presets {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--q-2);
+  margin-left: auto;
+  color: var(--q-lab-dim);
+  font-size: var(--q-text-xs);
+}
+
+.result {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--q-4) var(--q-8);
+  align-items: start;
+  padding-top: var(--q-4);
+  border-top: 1px solid var(--q-lab-line);
+}
+
+.figure {
+  display: grid;
+  gap: var(--q-2);
+}
+
+.big {
+  font-size: var(--q-text-3xl);
+  line-height: 1;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--q-lab-ink);
+}
+
+.resultMeta {
+  color: var(--q-lab-dim);
+  font-size: var(--q-text-xs);
+}
+
+@media (max-width: 640px) {
+  .result {
+    grid-template-columns: 1fr;
+  }
+
+  .presets {
+    margin-left: 0;
+  }
+}
+
+/* ---------------------------------------------------------------- errors */
+
+.failure {
+  display: grid;
+  gap: var(--q-2);
+  padding: var(--q-3) var(--q-4);
+  border-left: 2px solid var(--q-lab-danger);
+  background: var(--q-lab-surface);
+}
+
+.failure p {
+  margin: 0;
+}
+
+.failureTitle {
+  font-weight: 500;
+  color: var(--q-lab-ink);
+}
+
+.failureCode {
+  color: var(--q-lab-danger);
+  margin-right: var(--q-2);
+}
+
+.failureFacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--q-1) var(--q-4);
+  color: var(--q-lab-dim);
+  font-size: var(--q-text-xs);
+}
+
+.failureFacts code {
+  color: var(--q-lab-ink);
+  user-select: all;
+}
+
+.issues {
+  margin: 0;
+  padding-left: var(--q-4);
+}
+
+.issues code {
+  color: var(--q-lab-warn);
+}
+
+.retry {
+  justify-self: start;
+}

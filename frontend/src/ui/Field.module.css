@@ -1,0 +1,80 @@
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-1);
+  min-width: 0;
+}
+
+.label {
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-2);
+}
+
+.required {
+  color: var(--q-ink-3);
+}
+
+.hint {
+  margin: 0;
+  font-size: var(--q-text-xs);
+  color: var(--q-ink-3);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--q-text-xs);
+  color: var(--q-danger);
+}
+
+.control {
+  width: 100%;
+  min-height: 36px;
+  padding: var(--q-2) var(--q-3);
+  border: 1px solid var(--q-control-border);
+  border-radius: var(--q-r);
+  background: var(--q-sunken);
+  color: var(--q-ink);
+  font: inherit;
+  font-size: var(--q-text-md);
+  transition: border-color var(--q-dur-fast) var(--q-ease);
+}
+
+/* ink-3 on sunken: 5.48:1 dark, 4.54:1 light, 6.22:1 on the lab terminal */
+.control::placeholder {
+  color: var(--q-ink-3);
+  opacity: 1;
+}
+
+.control:focus-visible {
+  outline: 2px solid var(--q-focus);
+  outline-offset: 1px;
+  border-color: var(--q-focus);
+}
+
+.control[aria-invalid="true"] {
+  border-color: var(--q-danger);
+}
+
+.control:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.select {
+  padding-right: var(--q-8);
+  appearance: none;
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--q-ink-2) 50%),
+    linear-gradient(135deg, var(--q-ink-2) 50%, transparent 50%);
+  background-position:
+    calc(100% - 16px) 50%,
+    calc(100% - 11px) 50%;
+  background-size: 5px 5px;
+  background-repeat: no-repeat;
+}
+
+.textarea {
+  min-height: 96px;
+  resize: vertical;
+  line-height: 1.5;
+}
