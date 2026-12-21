@@ -71,3 +71,5 @@ Deep Learning/**/.ipynb_checkpoints/
 
 # Server secrets written by deploy/oracle/setup.sh
 deploy/oracle/crm.conf
+deploy/oracle/db.env
+deploy/oracle/site.env

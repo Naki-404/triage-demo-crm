@@ -53,13 +53,20 @@ COOKIE_SECURE=true
 EOF
 fi
 
-# 5. Build and start
+# 5. Each container gets only the settings it needs: the database its POSTGRES_* lines, Caddy the host name
+(
+  umask 077
+  grep '^POSTGRES_' crm.conf > db.env
+  grep '^SITE_HOST=' crm.conf > site.env
+)
+
+# 6. Build and start
 docker compose build app
 docker compose up -d db
-docker compose run --rm --no-deps --user root app sh -c 'chown 10002:10002 /app/uploads'
+docker compose run --rm --no-deps --user root --cap-add CHOWN app sh -c 'chown 10002:10002 /app/uploads'
 docker compose up -d
 
-# 6. Users and demo data, once: passwords go to a root-only file, never to the terminal
+# 7. Users and demo data, once: passwords go to a root-only file, never to the terminal
 if [ ! -f "$CREDENTIALS" ]; then
   umask 077
   for _ in $(seq 1 30); do
