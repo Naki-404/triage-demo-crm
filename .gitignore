@@ -65,3 +65,6 @@ Deep Learning/artifacts/*.npz
 !Deep Learning/artifacts/split_manifest.npz
 Deep Learning/artifacts/*.parquet
 Deep Learning/**/.ipynb_checkpoints/
+
+# TypeScript incremental build state
+*.tsbuildinfo
