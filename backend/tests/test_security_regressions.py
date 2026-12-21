@@ -152,3 +152,21 @@ def test_enrollment_cannot_be_billed_twice(client):
     assert again.status_code == 409
     empty = client.post("/api/contracts", json={"client_id": customer["id"], "number": "BA-SEC-4", "enrollment_ids": [], "discount_pct": 0})
     assert empty.status_code == 400
+
+
+def test_api_docs_only_outside_production(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    def paths(environment: str) -> dict[str, int]:
+        monkeypatch.setattr(settings, "ENVIRONMENT", environment)
+        monkeypatch.setattr(settings, "SECRET_KEY", "x" * 40)
+        monkeypatch.setattr(settings, "PAYMENT_WEBHOOK_SECRET", "y" * 40)
+        monkeypatch.setattr(settings, "STAND_CONTROL_ENABLED", environment != "production")
+        monkeypatch.setattr(settings, "STATIC_DIR", "")
+        web = TestClient(create_app())
+        return {path: web.get(path).status_code for path in ("/docs", "/redoc", "/openapi.json")}
+
+    assert set(paths("development").values()) == {200}
+    assert set(paths("production").values()) == {404}

@@ -45,7 +45,15 @@ def create_app() -> FastAPI:
         raise RuntimeError("refusing to start in production: " + "; ".join(problems))
     _init_sentry()
 
-    app = FastAPI(title="Qazaq CRM", version=settings.APP_VERSION)
+    # The interactive docs and the schema map the whole API: only outside production
+    docs = not settings.is_production
+    app = FastAPI(
+        title="Qazaq CRM",
+        version=settings.APP_VERSION,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
+        openapi_url="/openapi.json" if docs else None,
+    )
     app.add_middleware(OriginCheckMiddleware)
     app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(
