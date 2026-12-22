@@ -387,6 +387,9 @@ export const DL_ARTIFACT_NAMES: readonly DlArtifactName[] = ["audit", "splits", 
 /** GET /api/deep-learning/results: every whitelisted artifact by name. Inner shapes belong to the assignment page. */
 export type DlResults = Record<DlArtifactName, Artifact<unknown>>;
 
+/** GET /api/deep-learning/assignment-2: plain JSON written by the notebooks, without an envelope. */
+export type Dl2Results = Record<"part1" | "part2", unknown>;
+
 // ------------------------------------------------------------------------------------- security / ML (W6)
 /**
  * Mirrors backend/app/ml/contract.py (anomaly scoring of the CRM's own requests, PLAN.md decision 6).

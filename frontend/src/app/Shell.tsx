@@ -80,7 +80,7 @@ export function Shell({ children }: { children: ReactNode }) {
               <ul className={styles.links} aria-labelledby={`${navId}-${section.id}`}>
                 {section.items.map((item) => (
                   <li key={item.id}>
-                    <NavLink to={item.path} end={item.path === "/"} className={styles.link}>
+                    <NavLink to={item.path} end={item.path === "/" || item.path === "/assignments"} className={styles.link}>
                       {t(item.ru, item.en)}
                     </NavLink>
                   </li>

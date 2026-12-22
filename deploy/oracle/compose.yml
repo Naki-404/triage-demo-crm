@@ -56,6 +56,7 @@ services:
       PYTHONDONTWRITEBYTECODE: "1"
       # results of the Deep Learning notebooks for the assignments page (JSON only, read-only)
       DL_ARTIFACT_DIR: /app/dl-artifacts
+      DL2_ARTIFACT_DIR: /app/dl2-artifacts
     tmpfs:
       - /tmp
     depends_on:
@@ -66,6 +67,7 @@ services:
       - uploads:/app/uploads
       - logs:/app/logs
       - ../../Deep Learning/artifacts:/app/dl-artifacts:ro
+      - ../../Deep Learning/assignment2/artifacts:/app/dl2-artifacts:ro
 
   caddy:
     <<: *hardening

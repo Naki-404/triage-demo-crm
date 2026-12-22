@@ -1,0 +1,34 @@
+{
+  "seed": 42,
+  "url_id": "row number in the PhiUSIIL CSV, from 0",
+  "log_id": "number after blk_ in BlockId",
+  "url_split": "GroupShuffleSplit by Domain, 70/15/15",
+  "log_split": "stratified sample of 150,000 blocks, then 70/15/15 by block",
+  "sizes": {
+    "url_train": 165452,
+    "url_val": 35380,
+    "url_test": 34963,
+    "log_train": 105000,
+    "log_val": 22500,
+    "log_test": 22500
+  },
+  "ids_sha256": {
+    "url_train": "d87fa625acb210925893a4cc0647837fd70a7f7f11a8f5ed5ac4b4e19fabe942",
+    "url_val": "bdb43ab627a737dd4f92a7988c29fce446cb7667adaf59a5f7a26247ba922985",
+    "url_test": "1bfbf804ee5fd55399fc56161663b5cec712da15f66d21858eea8f8e6ab29737",
+    "log_train": "96e598966fdf7f4171b8ae64e13a21ed0eeb62927498fe1dd669018877b8f1c4",
+    "log_val": "9031a6e6672f222dfe575cdf7bafc3994046ef8200c516b602d59b7d7e5629b7",
+    "log_test": "31d565c65078c4ab01996ec5f54c242a016f872f47edd80b4f9596796a75a1ed"
+  },
+  "files_sha256": {
+    "PhiUSIIL_Phishing_URL_Dataset.csv": "a236549cd369cd80bd478ff8e1779cbf44c58d5c3f79f7a51a1adbed7d06d1c6",
+    "Event_traces.csv": "68cd80eac007b28f5ca10d8acceb104d61067e74e1c4eef2c6c6015b2d769d3c",
+    "anomaly_label.csv": "1c711ed6c8848fc3243fb4d092f172f31d128c8a6ec7f26ebba72ab931885ed8",
+    "HDFS.log_templates.csv": "92e5200c9ddd9c38730d1a983c957e2a36b34cf8bd9434a6eba46932b1c3b1d4"
+  },
+  "versions": {
+    "scikit-learn": "1.10.0",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5"
+  }
+}

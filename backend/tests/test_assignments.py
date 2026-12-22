@@ -130,3 +130,13 @@ def test_every_role_can_read_results(client, artifacts, username):
 
 def test_anonymous_gets_401(client, artifacts):
     assert client.get("/api/deep-learning/results").status_code == 401
+
+
+def test_assignment_2_returns_its_two_artifacts(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(deep_learning, "A2_ARTIFACT_DIR", tmp_path)
+    (tmp_path / "part1.json").write_text('{"rows": 3}', encoding="utf-8")
+    assert client.get("/api/deep-learning/assignment-2").status_code == 401
+    _login(client, "viewer")
+    r = client.get("/api/deep-learning/assignment-2")
+    assert r.status_code == 200
+    assert r.json() == {"part1": {"rows": 3}, "part2": None}

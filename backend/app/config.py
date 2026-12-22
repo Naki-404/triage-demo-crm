@@ -52,6 +52,8 @@ class Settings(BaseSettings):
     STATIC_DIR: str = ""
     # Results of the Deep Learning notebooks (artifacts/*.json); empty: "Deep Learning/artifacts" next to backend/
     DL_ARTIFACT_DIR: str = ""
+    # The same for assignment 2; empty: "Deep Learning/assignment2/artifacts"
+    DL2_ARTIFACT_DIR: str = ""
 
     # Security / ML: anomaly scoring of the CRM's own requests (app/ml). The model path is read from settings
     # only; empty means the bundled stub model, a relative path is resolved against the app/ml package.
