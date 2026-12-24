@@ -4,7 +4,7 @@ import type { ApiError } from "../../../api/client";
 import { changePassword } from "../../../api/auth";
 import { useT, useUser } from "../../../app/session";
 import { toApiError } from "../../../lib/useResource";
-import { Button, ErrorNotice, Field, Input, useToast } from "../../../ui";
+import { Button, ErrorNotice, Field, PasswordInput, useToast } from "../../../ui";
 import { PASSWORD_MIN, passwordProblem, type PasswordField, type PasswordProblem } from "../profileForm";
 import styles from "../profile.module.css";
 
@@ -36,7 +36,7 @@ export function PasswordForm() {
       setCurrent("");
       setNext("");
       setConfirm("");
-      toast({ tone: "ok", text: t("Пароль изменён", "Password changed") });
+      toast({ tone: "ok", text: t("Пароль изменён, на других устройствах выполнен выход", "Password changed; other devices are signed out") });
     } catch (caught) {
       setFailure(toApiError(caught));
     } finally {
@@ -50,14 +50,14 @@ export function PasswordForm() {
       <input type="text" name="username" value={user.username} autoComplete="username" readOnly hidden />
       <div className={styles.grid}>
         <Field label={t("Текущий пароль", "Current password")} required error={err("current")}>
-          {(p) => <Input {...p} data-field="current" type="password" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />}
+          {(p) => <PasswordInput {...p} data-field="current" value={current} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" />}
         </Field>
         <Field label={t("Новый пароль", "New password")} required error={err("next")}
           hint={t(`Не короче ${PASSWORD_MIN} символов, буква и цифра, без имени пользователя`, `At least ${PASSWORD_MIN} characters, a letter and a digit, not the user name`)}>
-          {(p) => <Input {...p} data-field="next" type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />}
+          {(p) => <PasswordInput {...p} data-field="next" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" />}
         </Field>
         <Field label={t("Повторите новый пароль", "Repeat the new password")} required error={err("confirm")}>
-          {(p) => <Input {...p} data-field="confirm" type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />}
+          {(p) => <PasswordInput {...p} data-field="confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" />}
         </Field>
       </div>
       {failure && (

@@ -7,7 +7,7 @@ import { useSession, useT } from "../../app/session";
 import { maskIin, num, phone, shortDate } from "../../lib/format";
 import { positiveInt } from "../../lib/params";
 import { useResource } from "../../lib/useResource";
-import { Button, DataState, DataTable, Field, IconDownload, Input, PageHeader, Pager, buttonClass, useToast, type Column } from "../../ui";
+import { Button, DataState, DataTable, Field, IconDownload, Input, MaskedValue, PageHeader, Pager, buttonClass, useToast, type Column } from "../../ui";
 import styles from "./clients.module.css";
 import { ClientCreateDialog } from "./components/ClientCreateDialog";
 
@@ -60,7 +60,7 @@ export function ClientsPage() {
         </Link>
       ),
     },
-    { id: "iin", header: t("ИИН", "IIN"), cell: (c) => <span className={`${styles.mono} ${styles.nowrap}`}>{maskIin(c.iin)}</span> },
+    { id: "iin", header: t("ИИН", "IIN"), cell: (c) => <MaskedValue value={c.iin} masked={maskIin(c.iin)} label={t("ИИН", "IIN")} /> },
     { id: "phone", header: t("Телефон", "Phone"), cell: (c) => <span className={styles.nowrap}>{phone(c.phone)}</span> },
     { id: "email", header: "Email", cell: (c) => <span className={`${styles.muted} ${styles.email}`}>{c.email || "—"}</span> },
     { id: "created", header: t("Добавлен", "Added"), align: "end", cell: (c) => shortDate(c.created_at, lang) },

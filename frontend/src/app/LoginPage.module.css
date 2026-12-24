@@ -92,3 +92,40 @@
     display: none;
   }
 }
+
+.fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-4);
+}
+
+.note {
+  margin: 0;
+  padding: var(--q-2) var(--q-3);
+  border-left: 2px solid var(--q-kok);
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-2);
+}
+
+.remember {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--q-2);
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-2);
+  cursor: pointer;
+}
+
+.remember input {
+  width: 16px;
+  height: 16px;
+  margin: 2px 0 0;
+  accent-color: var(--q-kok);
+}
+
+.help {
+  margin: 0;
+  font-size: var(--q-text-sm);
+  line-height: 1.5;
+  color: var(--q-ink-3);
+}

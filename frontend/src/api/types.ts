@@ -27,7 +27,12 @@ export type User = {
   full_name?: string | null;
   phone?: string | null;
   last_login_at?: IsoDateTime | null;
+  /** Signed in with a temporary password: everything but the password change answers 403. */
+  must_change_password?: boolean;
 };
+
+/** What GET /api/users/directory tells everyone about a colleague. */
+export type Colleague = Pick<User, "id" | "username" | "full_name" | "role" | "is_active">;
 
 export type AuthOut = { user: User };
 
@@ -39,7 +44,11 @@ export type ProfilePatch = {
   webhook_url?: string | null;
 };
 
-export type PasswordChangeIn = { current_password: string; new_password: string };
+/** `current_password` is left out only while a temporary password is in force. */
+export type PasswordChangeIn = { current_password?: string; new_password: string };
+
+/** POST /api/auth/link/check: whose one-time link this is. */
+export type AccountLinkInfo = { username: string; full_name: string | null; purpose: "invite" | "reset"; expires_at: IsoDateTime };
 
 export type SessionOut = {
   id: number;
@@ -58,7 +67,14 @@ export type StatusOk = { status: "ok" };
 export type StandPublic = { stand_ui: boolean; company?: string };
 
 // ------------------------------------------------------------------------------------------------------ users
-export type UserAdmin = User & { clients_count: number; open_tasks: number; created_at: IsoDateTime | null };
+export type UserAdmin = User & {
+  clients_count: number;
+  open_tasks: number;
+  open_sessions: number;
+  /** Set while sign-in is paused after too many wrong passwords. */
+  locked_until: IsoDateTime | null;
+  created_at: IsoDateTime | null;
+};
 
 export type UserCreate = {
   username: string;
@@ -79,7 +95,7 @@ export type UserAdminPatch = {
 };
 
 /** The temporary password is shown once and never stored by the SPA. */
-export type UserCreated = { user: UserAdmin; temporary_password: string };
+export type UserCreated = { user: UserAdmin; temporary_password: string; link_path: string; link_expires_at: IsoDateTime };
 
 // -------------------------------------------------------------------------------------------- clients, notes
 export type Client = {
@@ -229,6 +245,8 @@ export type ContractRow = {
   signed_at: IsoDateTime | null;
   next_due: IsoDate | null;
   overdue: boolean;
+  /** Last download for 1C, null when there was none. */
+  exported_1c_at: IsoDateTime | null;
 };
 
 export type InstallmentRow = {

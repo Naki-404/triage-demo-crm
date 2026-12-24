@@ -1,5 +1,5 @@
 /** Root: session, UI language for the primitives, toasts, then login or the Shell with the route table. */
-import { Suspense, type ReactNode } from "react";
+import { lazy, Suspense, type ReactNode } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ToastProvider, UiLangContext } from "../ui";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -10,6 +10,10 @@ import { REDIRECTS, ROUTES } from "./routes";
 import { SessionProvider, useSession, useT } from "./session";
 import { Shell } from "./Shell";
 import styles from "./App.module.css";
+
+// not in the route table: these two replace the Shell
+const WelcomePage = lazy(async () => ({ default: (await import("../features/account/WelcomePage")).WelcomePage }));
+const ForcedPasswordPage = lazy(async () => ({ default: (await import("../features/account/ForcedPasswordPage")).ForcedPasswordPage }));
 
 function Loading() {
   const t = useT();
@@ -72,7 +76,11 @@ function RouteBoundary({ children }: { children: ReactNode }) {
 }
 
 function AppBody() {
-  const { status, lang } = useSession();
+  const { status, lang, user } = useSession();
+  const { pathname } = useLocation();
+  // a one-time link works whoever is signed in here at the moment
+  const welcome = pathname === "/welcome";
+  const temporary = status === "signed-in" && user?.must_change_password === true;
   return (
     <UiLangContext.Provider value={lang}>
       <ToastProvider>
@@ -81,8 +89,13 @@ function AppBody() {
             <Loading />
           </div>
         )}
-        {status === "anonymous" && <LoginPage />}
-        {status === "signed-in" && (
+        {status !== "booting" && (welcome || temporary) && (
+          <RouteBoundary>
+            <Suspense fallback={<div className={styles.boot}><Loading /></div>}>{welcome ? <WelcomePage /> : <ForcedPasswordPage />}</Suspense>
+          </RouteBoundary>
+        )}
+        {status === "anonymous" && !welcome && <LoginPage />}
+        {status === "signed-in" && !welcome && !temporary && (
           <Shell>
             <RouteBoundary>
               <AppRoutes />

@@ -123,59 +123,18 @@
   border-top: 1px solid var(--q-line);
 }
 
-/* one-time password */
+/* one-time access */
 .secret {
   display: flex;
   flex-direction: column;
-  gap: var(--q-2);
-}
-
-.secretMeta {
-  display: grid;
-  grid-template-columns: max-content 1fr;
   gap: var(--q-4);
-  margin: 0 0 var(--q-2);
-  font-size: var(--q-text-sm);
 }
 
-.secretMeta dt {
-  color: var(--q-ink-2);
-}
-
-.secretMeta dd {
-  margin: 0;
-}
-
-.secretLabel {
-  margin: 0;
+.fallback summary {
+  margin-bottom: var(--q-3);
   font-size: var(--q-text-sm);
   color: var(--q-ink-2);
-}
-
-.secretRow {
-  display: flex;
-  align-items: center;
-  gap: var(--q-2);
-}
-
-.secretValue {
-  flex: 1;
-  min-width: 0;
-  padding: var(--q-2) var(--q-3);
-  border: 1px solid var(--q-line-strong);
-  border-radius: var(--q-r);
-  background: var(--q-sunken);
-  font-family: var(--q-font-mono);
-  font-size: var(--q-text-md);
-  overflow-wrap: anywhere;
-  user-select: all;
-}
-
-.secretStatus {
-  min-height: 1.5em;
-  margin: 0;
-  font-size: var(--q-text-sm);
-  color: var(--q-ink-2);
+  cursor: pointer;
 }
 
 .secretHint {

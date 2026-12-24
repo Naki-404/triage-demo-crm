@@ -177,6 +177,7 @@ class ContractRow(BaseModel):
     signed_at: datetime | None
     next_due: date | None
     overdue: bool
+    exported_1c_at: datetime | None = None
 
 
 class ContractPage(BaseModel):
@@ -222,6 +223,7 @@ def _contract_row(db: Session, contract: Contract, client: Client, today: date) 
         total_kzt=contract.total_kzt, paid_kzt=_paid_sum(db, contract.id), discount_pct=contract.discount_pct,
         created_at=contract.created_at, signed_at=contract.signed_at, next_due=pending[0].due_date if pending else None,
         overdue=contract.status == ContractStatus.active and any(i.status == InstallmentStatus.overdue or i.due_date < today for i in pending),
+        exported_1c_at=contract.exported_1c_at,
     )
 
 

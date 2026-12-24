@@ -13,6 +13,8 @@ const manager: UserAdmin = {
   phone: null,
   clients_count: 12,
   open_tasks: 3,
+  open_sessions: 0,
+  locked_until: null,
   created_at: "2026-09-01T09:00:00Z",
 };
 
