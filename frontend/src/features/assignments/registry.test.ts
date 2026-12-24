@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dl1Progress, DL1_TASKS } from "./dl1/tasks";
+import { routeById } from "../../app/routes";
 import { ASSIGNMENTS, findAssignment } from "./registry";
 
 describe("assignments registry", () => {
@@ -16,6 +17,14 @@ describe("assignments registry", () => {
         expect(t.ru.length).toBeGreaterThan(0);
         expect(t.en.length).toBeGreaterThan(0);
       }
+    }
+  });
+
+  it("gives every assignment its own entry under Lab", () => {
+    for (const a of ASSIGNMENTS) {
+      const route = routeById(a.slug);
+      expect(route?.path).toBe(`/assignments/${a.slug}`);
+      expect(route?.nav?.group).toBe("lab");
     }
   });
 

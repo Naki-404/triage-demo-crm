@@ -1,0 +1,13 @@
+# Python 3.14.4, Windows 11. GPU build of torch: install torch==2.16.0+cu132 from the PyTorch index first.
+torch==2.16.0
+numpy==2.5.5
+pandas==3.1.2
+scikit-learn==1.10.0
+scipy==1.18.1
+joblib==1.6.0
+matplotlib==3.11.2
+nbformat==5.11.1
+nbclient==0.11.0
+ipykernel==7.4.0
+python-docx==1.2.0
+pillow==13.0.0

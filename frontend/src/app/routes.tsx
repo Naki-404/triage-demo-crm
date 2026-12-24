@@ -6,13 +6,12 @@
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
 import type { Role } from "../api/types";
 
-export type NavGroup = "desk" | "sales" | "reference" | "assignments" | "lab" | "admin";
+export type NavGroup = "desk" | "sales" | "reference" | "lab" | "admin";
 
 export const NAV_GROUPS: readonly { id: NavGroup; ru: string; en: string }[] = [
   { id: "desk", ru: "Работа", en: "Desk" },
   { id: "sales", ru: "Продажи", en: "Sales" },
   { id: "reference", ru: "Справочники", en: "Reference" },
-  { id: "assignments", ru: "Задания", en: "Assignments" },
   { id: "lab", ru: "Лаборатория", en: "Lab" },
   { id: "admin", ru: "Администрирование", en: "Admin" },
 ];
@@ -35,6 +34,11 @@ function lazyPage<M extends Record<K, ComponentType>, K extends string>(load: ()
 
 const AMV: readonly Role[] = ["admin", "manager", "viewer"];
 const A: readonly Role[] = ["admin"];
+
+function assignmentRoute(slug: string, ru: string, en: string): AppRoute {
+  return { id: slug, path: `/assignments/${slug}`, roles: AMV, nav: { group: "lab", ru, en },
+    page: lazyPage(() => import("../features/assignments/AssignmentPage"), "AssignmentPage") };
+}
 
 export const ROUTES: readonly AppRoute[] = [
   { id: "overview", path: "/", roles: AMV, nav: { group: "desk", ru: "Обзор", en: "Overview" },
@@ -62,10 +66,16 @@ export const ROUTES: readonly AppRoute[] = [
   { id: "courses", path: "/courses", roles: AMV, nav: { group: "reference", ru: "Курсы и пакеты", en: "Courses and packages" },
     page: lazyPage(() => import("../features/courses/CoursesPage"), "CoursesPage") },
 
-  { id: "assignments", path: "/assignments", roles: AMV, nav: { group: "assignments", ru: "Все задания", en: "All assignments" },
+  { id: "assignments", path: "/assignments", roles: AMV, nav: { group: "lab", ru: "Все задания", en: "All assignments" },
     page: lazyPage(() => import("../features/assignments/AssignmentsPage"), "AssignmentsPage") },
   { id: "assignment", path: "/assignments/:slug", roles: AMV,
     page: lazyPage(() => import("../features/assignments/AssignmentPage"), "AssignmentPage") },
+  // one sidebar entry per assignment; slugs match features/assignments/registry.ts
+  assignmentRoute("dl-1", "Задание 1", "Assignment 1"),
+  assignmentRoute("dl-2", "Задание 2", "Assignment 2"),
+  assignmentRoute("dl-3", "Задание 3", "Assignment 3"),
+  assignmentRoute("dl-midterm", "Mid term", "Mid term"),
+  assignmentRoute("dl-endterm", "End term", "End term"),
 
   { id: "stand", path: "/stand", roles: A, standOnly: true, nav: { group: "lab", ru: "Стенд", en: "Stand" },
     page: lazyPage(() => import("../features/stand/StandPage"), "StandPage") },

@@ -1,0 +1,4 @@
+data/
+outputs/_tmp*
+__pycache__/
+defence/

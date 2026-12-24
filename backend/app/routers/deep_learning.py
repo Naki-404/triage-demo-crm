@@ -1,7 +1,8 @@
 """Read-only view of the Deep Learning assignment results for the CRM tab.
 
-The notebooks in `Deep Learning/` write small JSON files into `Deep Learning/artifacts/`.
-This router returns the whitelisted ones as they are; it never reads anything else.
+The notebooks in `Deep Learning/` write small JSON files into `Deep Learning/artifacts/` (assignment 1) and
+`Deep Learning/assignment2/artifacts/` (assignment 2). This router returns the whitelisted ones as they are;
+it never reads anything else.
 
 Every artifact comes back as its JSON object or `null`. The three reasons for `null` are told apart in the log:
 - the file does not exist: the task has not been run yet, nothing is logged;
@@ -37,6 +38,12 @@ ARTIFACT_DIR = (
 )
 # One file per task; names are fixed so that no request can choose a path.
 ARTIFACT_NAMES = ("audit", "splits", "baselines", "mlp", "test_metrics", "leakage")
+A2_ARTIFACT_DIR = (
+    Path(settings.DL2_ARTIFACT_DIR)
+    if settings.DL2_ARTIFACT_DIR
+    else Path(__file__).resolve().parents[3] / "Deep Learning" / "assignment2" / "artifacts"
+)
+A2_ARTIFACT_NAMES = ("part1", "part2")
 
 
 @dataclass(frozen=True, slots=True)
@@ -46,9 +53,9 @@ class ArtifactProblem:
     level: str  # "warning" (bad content) or "error" (the file system refused)
 
 
-def _load(name: str) -> tuple[dict[str, Any] | None, ArtifactProblem | None]:
+def _load(directory: Path, name: str) -> tuple[dict[str, Any] | None, ArtifactProblem | None]:
     """The artifact as a JSON object, or None with the problem that made it unreadable (None for "not run yet")."""
-    path = ARTIFACT_DIR / f"{name}.json"
+    path = directory / f"{name}.json"
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError:
@@ -80,15 +87,24 @@ def _report(problems: list[ArtifactProblem], request: Request) -> None:
     )
 
 
-@router.get("/results")
-def results(request: Request, user: User = Depends(ANY_ROLE)) -> dict[str, Any]:
+def _collect(directory: Path, names: tuple[str, ...], request: Request) -> dict[str, Any]:
     body: dict[str, Any] = {}
     problems: list[ArtifactProblem] = []
-    for name in ARTIFACT_NAMES:
-        data, problem = _load(name)
+    for name in names:
+        data, problem = _load(directory, name)
         body[name] = data
         if problem is not None:
             problems.append(problem)
     if problems:
         _report(problems, request)
     return body
+
+
+@router.get("/results")
+def results(request: Request, user: User = Depends(ANY_ROLE)) -> dict[str, Any]:
+    return _collect(ARTIFACT_DIR, ARTIFACT_NAMES, request)
+
+
+@router.get("/assignment-2")
+def assignment_2(request: Request, user: User = Depends(ANY_ROLE)) -> dict[str, Any]:
+    return _collect(A2_ARTIFACT_DIR, A2_ARTIFACT_NAMES, request)
