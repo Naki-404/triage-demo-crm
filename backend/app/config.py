@@ -17,6 +17,12 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "change-me"
     COOKIE_SECURE: bool = False
     SESSION_EXPIRE_HOURS: int = 24
+    # "Keep me signed in" on the login screen
+    SESSION_REMEMBER_DAYS: int = 30
+    # One-time links to set a password (invitation, reset)
+    ACCOUNT_LINK_HOURS: int = 72
+    # Contract link for a client (strict_rules only)
+    SHARE_LINK_DAYS: int = 30
     CORS_ORIGINS: str = "http://localhost:5174,http://127.0.0.1:5174"
     BASE_URL: str = "http://localhost:9000"
     APP_VERSION: str = "0.2.0"
@@ -108,6 +114,12 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return (self.ENVIRONMENT or "").strip().lower() in ("production", "prod")
+
+    @property
+    def strict_rules(self) -> bool:
+        """A server on the internet gets the strict variant of rules that are looser on the lab stand:
+        signed and expiring contract links, a sort whitelist, checked file types, refund totals."""
+        return self.is_production
 
     @property
     def is_local(self) -> bool:

@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, Query, Response
 from sqlalchemy.orm import Session
 
 from ..auth import require_roles
+from ..config import settings
 from ..db import get_db
 from ..models import AuditLog, User, UserRole
 from ..schemas import AuditOut, AuditPage
@@ -60,7 +61,7 @@ def export_audit(
     writer = csv.writer(buf)
     writer.writerow(["id", "time", "user", "action", "detail", "request_id"])
     for a, name in rows:
-        writer.writerow([a.id, a.created_at.isoformat(timespec="seconds"), csv_safe(name or ""), csv_safe(a.action), a.detail or "",
+        writer.writerow([a.id, a.created_at.isoformat(timespec="seconds"), csv_safe(name or ""), csv_safe(a.action), csv_safe(a.detail or "") if settings.strict_rules else a.detail or "",
                          a.request_id or ""])
     return Response(content=buf.getvalue().encode("utf-8"), media_type="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="audit.csv"'})

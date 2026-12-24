@@ -73,7 +73,8 @@ def record_payment(
     card_last4: str | None = None,
     settle: bool = False,
 ) -> Payment:
-    contract = db.get(Contract, contract_id)
+    # strict: the row lock makes simultaneous payments check the total one after another
+    contract = db.get(Contract, contract_id, with_for_update=settings.strict_rules or None)
     if contract is None:
         raise CommerceError("Contract not found", 404)
     if contract.status in (ContractStatus.draft, ContractStatus.cancelled):
