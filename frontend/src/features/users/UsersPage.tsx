@@ -1,7 +1,8 @@
 /**
  * /admin/users (admin only): staff accounts, roles, access and password resets.
- * Endpoints: GET/POST /api/users, PATCH /api/users/{id}, POST /api/users/{id}/reset-password.
- * A temporary password is shown once in TemporaryPasswordDialog and dropped when it closes.
+ * Endpoints: GET/POST /api/users, PATCH /api/users/{id}, POST /api/users/{id}/reset-password and /unlock,
+ * DELETE /api/users/{id}/sessions.
+ * The one-time link and the temporary password are shown once in AccessDialog and dropped when it closes.
  * Resetting your own password is not offered here: the backend ends every session of the reset user,
  * including the caller's, so an admin would be logged out before seeing the password. Profile -> Password
  * is the way to change your own.
@@ -9,13 +10,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import type { UserAdmin, UserCreated } from "../../api/types";
-import { listUsers, resetUserPassword } from "../../api/users";
+import { endUserSessions, listUsers, resetUserPassword, unlockUser } from "../../api/users";
 import { roleLabel } from "../../app/roles";
 import { useSession, useT, useUser } from "../../app/session";
-import { dateTime, num } from "../../lib/format";
-import { useResource } from "../../lib/useResource";
+import { dateTime, num, timeOnly } from "../../lib/format";
+import { toApiError, useResource } from "../../lib/useResource";
 import { Button, ConfirmDialog, DataState, DataTable, Field, Input, PageHeader, StatusPill, useToast, type Column } from "../../ui";
-import { TemporaryPasswordDialog, type TemporarySecret } from "./components/TemporaryPasswordDialog";
+import { AccessDialog, type Handover } from "./components/AccessDialog";
 import { UserFormDialog, type UserFormTarget } from "./components/UserFormDialog";
 import { matchesUser } from "./userForm";
 import styles from "./users.module.css";
@@ -30,13 +31,38 @@ export function UsersPage() {
 
   const [query, setQuery] = useState("");
   const [form, setForm] = useState<UserFormTarget | null>(null);
-  const [secret, setSecret] = useState<TemporarySecret | null>(null);
+  const [handover, setHandover] = useState<Handover | null>(null);
+  const [busyId, setBusyId] = useState<number | null>(null);
   const [resetTarget, setResetTarget] = useState<UserAdmin | null>(null);
+
+  /** Only what the one-time dialog shows moves on, and only into it. */
+  const showAccess = (kind: Handover["kind"], out: UserCreated) =>
+    setHandover({
+      kind,
+      username: out.user.username,
+      password: out.temporary_password,
+      link: `${window.location.origin}${out.link_path}`,
+      expiresAt: out.link_expires_at,
+    });
+
+  /** Unlock and "end sessions": one call, a toast, a fresh list. */
+  const act = async (user: UserAdmin, call: (id: number) => Promise<UserAdmin>, done: string) => {
+    setBusyId(user.id);
+    try {
+      await call(user.id);
+      toast({ tone: "ok", text: done });
+      users.reload();
+    } catch (err) {
+      const error = toApiError(err);
+      toast({ tone: "error", text: error.detail, requestId: error.requestId });
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   const onCreated = (out: UserCreated) => {
     setForm(null);
-    // only the user name and the password move on, and only into the one-time dialog
-    setSecret({ kind: "created", username: out.user.username, password: out.temporary_password });
+    showAccess("created", out);
     users.reload();
   };
 
@@ -72,8 +98,12 @@ export function UsersPage() {
     {
       id: "status",
       header: t("Доступ", "Access"),
-      cell: (u) =>
-        u.is_active ? <StatusPill tone="ok">{t("Активен", "Active")}</StatusPill> : <StatusPill>{t("Отключён", "Switched off")}</StatusPill>,
+      cell: (u) => {
+        if (!u.is_active) return <StatusPill>{t("Отключён", "Switched off")}</StatusPill>;
+        if (u.locked_until) return <StatusPill tone="danger">{t("Вход закрыт до", "Locked until")} {timeOnly(u.locked_until, lang)}</StatusPill>;
+        if (u.must_change_password) return <StatusPill tone="warn">{t("Ждёт первого входа", "Waiting for first sign-in")}</StatusPill>;
+        return <StatusPill tone="ok">{t("Активен", "Active")}</StatusPill>;
+      },
     },
     { id: "clients", header: t("Клиенты", "Clients"), align: "end", cell: (u) => num(u.clients_count) },
     { id: "tasks", header: t("Открытые задачи", "Open tasks"), align: "end", cell: (u) => num(u.open_tasks) },
@@ -88,6 +118,20 @@ export function UsersPage() {
             aria-label={t(`Изменить ${u.username}`, `Edit ${u.username}`)}>
             {t("Изменить", "Edit")}
           </Button>
+          {u.locked_until && (
+            <Button size="sm" variant="quiet" busy={busyId === u.id}
+              onClick={() => void act(u, unlockUser, t(`Вход для ${u.username} открыт`, `${u.username} can sign in again`))}
+              aria-label={t(`Открыть вход ${u.username}`, `Unlock ${u.username}`)}>
+              {t("Открыть вход", "Unlock")}
+            </Button>
+          )}
+          {u.id !== me.id && u.open_sessions > 0 && (
+            <Button size="sm" variant="quiet" busy={busyId === u.id}
+              onClick={() => void act(u, endUserSessions, t(`Сеансы ${u.username} завершены`, `Sessions of ${u.username} ended`))}
+              aria-label={t(`Завершить сеансы ${u.username}`, `End sessions of ${u.username}`)}>
+              {t("Завершить сеансы", "End sessions")} ({num(u.open_sessions)})
+            </Button>
+          )}
           {u.id === me.id ? (
             <Link to="/profile" className={styles.selfHint}>
               {t("Свой пароль меняется в профиле", "Change your own password in Profile")}
@@ -159,8 +203,8 @@ export function UsersPage() {
         description={
           resetTarget &&
           t(
-            `Для ${resetTarget.username} будет создан новый временный пароль, а все его сеансы завершены.`,
-            `${resetTarget.username} gets a new temporary password and all of their sessions end.`,
+            `Старый пароль ${resetTarget.username} перестанет работать, все сеансы завершатся. Вы получите ссылку, по которой сотрудник задаст новый.`,
+            `The old password of ${resetTarget.username} stops working and all sessions end. You get a link with which they set a new one.`,
           )
         }
         confirmLabel={t("Сбросить", "Reset")}
@@ -173,12 +217,12 @@ export function UsersPage() {
         }}
         onDone={(out) => {
           setResetTarget(null);
-          setSecret({ kind: "reset", username: out.user.username, password: out.temporary_password });
+          showAccess("reset", out);
           users.reload();
         }}
       />
 
-      <TemporaryPasswordDialog secret={secret} onClose={() => setSecret(null)} />
+      <AccessDialog handover={handover} onClose={() => setHandover(null)} />
     </>
   );
 }

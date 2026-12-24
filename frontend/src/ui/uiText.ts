@@ -23,6 +23,16 @@ const RU = {
   notifications: "Уведомления",
   cancel: "Отмена",
   actionFailed: "Не удалось выполнить",
+  show: "Показать",
+  hide: "Скрыть",
+  showPassword: "Показать пароль",
+  hidePassword: "Скрыть пароль",
+  capsLock: "Включён Caps Lock",
+  copy: "копировать",
+  copyAction: "Копировать",
+  copied: "Скопировано",
+  copyFailed: "не вышло",
+  copyByHand: "Не удалось скопировать: выделите текст и нажмите Ctrl+C",
 };
 
 export type UiText = Readonly<Record<keyof typeof RU, string>>;
@@ -45,6 +55,16 @@ const EN: UiText = {
   notifications: "Notifications",
   cancel: "Cancel",
   actionFailed: "Could not complete",
+  show: "Show",
+  hide: "Hide",
+  showPassword: "Show password",
+  hidePassword: "Hide password",
+  capsLock: "Caps Lock is on",
+  copy: "copy",
+  copyAction: "Copy",
+  copied: "Copied",
+  copyFailed: "failed",
+  copyByHand: "Could not copy: select the text and press Ctrl+C",
 };
 
 const TEXT: Readonly<Record<UiLang, UiText>> = { ru: RU, en: EN };

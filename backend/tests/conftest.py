@@ -118,12 +118,14 @@ def db(db_session):
 def _reset_stand() -> None:
     from app import auth as auth_module
     from app.config import settings
+    from app.routers import billing
 
     settings.CRM_MODE = "clean"
     for key in list(type(settings).model_fields):
         if key.startswith("FAULT_") or key.startswith("VULN_"):
             setattr(settings, key, False)
     auth_module._ip_failures.clear()
+    billing._public_failures.clear()
 
 
 @pytest.fixture(autouse=True)

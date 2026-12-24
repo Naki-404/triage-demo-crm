@@ -8,7 +8,7 @@ import { getLeadFunnel } from "../../api/leads";
 import { listTasks } from "../../api/tasks";
 import type { Dashboard, DueRow, LeadFunnel, PaymentRow, Task } from "../../api/types";
 import { useSession, useT } from "../../app/session";
-import { dateTime, daysSince, daysWord, kzt, num, pct, shortDate, type Lang } from "../../lib/format";
+import { dateTime, daysSince, daysWord, kzt, num, overdueText, pct, shortDate, type Lang } from "../../lib/format";
 import { useResource } from "../../lib/useResource";
 import { DataState, DataTable, LabelPill, LineChart, Money, PageHeader, Section, Stat, StatRow, type Column } from "../../ui";
 import { paymentStatusOf } from "../payments/labels";
@@ -150,7 +150,7 @@ function MoneyLists({ d, lang }: { d: Dashboard; lang: Lang }) {
       cell: (r) =>
         r.overdue ? (
           <span className={styles.late}>
-            <span className="q-num">{shortDate(r.due_date, lang)}</span> · {t("просрочен", "overdue")}
+            <span className="q-num">{shortDate(r.due_date, lang)}</span> · {overdueText(r.due_date, lang)}
           </span>
         ) : (
           <span className="q-num">{shortDate(r.due_date, lang)}</span>

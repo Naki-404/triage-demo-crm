@@ -1,0 +1,17 @@
+.row {
+  display: flex;
+  gap: var(--q-2);
+}
+
+.value {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-sm);
+}
+
+.status {
+  margin: 0;
+  font-size: var(--q-text-xs);
+  color: var(--q-danger);
+}

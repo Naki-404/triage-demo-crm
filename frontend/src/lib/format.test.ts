@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { daysSince, daysWord, isLang, kzt, maskIin, monthLabel, num, parseDate, pct, phone, shortDate, toNumber, tr } from "./format";
+import { daysSince, daysWord, isLang, kzt, maskIin, monthLabel, num, overdueText, parseDate, pct, phone, shortDate, toNumber, tr } from "./format";
 
 /** Intl uses no-break spaces for grouping; compare with plain spaces. */
 const plain = (s: string) => s.replace(/\s/g, " ");
@@ -86,4 +86,15 @@ describe("personal data", () => {
     expect(phone("+7 (701) 234-56-78")).toBe("+7 701 234 56 78");
     expect(phone("12")).toBe("12");
   });
+});
+
+describe("overdueText", () => {
+  const today = new Date(2026, 11, 22);
+  it("counts the days with the right ending", () => {
+    expect(overdueText("2026-12-21", "ru", today)).toBe("просрочен 1 день");
+    expect(overdueText("2026-12-19", "ru", today)).toBe("просрочен 3 дня");
+    expect(overdueText("2026-12-11", "ru", today)).toBe("просрочен 11 дней");
+    expect(overdueText("2026-12-21", "en", today)).toBe("overdue 1 day");
+  });
+  it("stays plain without a past date", () => expect(overdueText(null, "ru", today)).toBe("просрочен"));
 });

@@ -5,7 +5,7 @@ import type { Client } from "../../../api/types";
 import { useSession, useT } from "../../../app/session";
 import { phone, shortDate } from "../../../lib/format";
 import { toApiError } from "../../../lib/useResource";
-import { Button, Dialog, ErrorNotice, Field, Input, Section, useToast } from "../../../ui";
+import { Button, CopyValue, Dialog, ErrorNotice, Field, Input, Section, useToast } from "../../../ui";
 import styles from "../clients.module.css";
 import { clientPatch, draftOf, issueFor, type ClientDraft } from "../labels";
 
@@ -30,7 +30,7 @@ export function ProfilePanel({ client, onSaved }: Props) {
     >
       <dl className={styles.profile}>
         <dt>{t("ИИН", "IIN")}</dt>
-        <dd className={styles.mono}>{client.iin}</dd>
+        <dd><CopyValue value={client.iin} /></dd>
         <dt>{t("Дата рождения", "Birth date")}</dt>
         <dd>{shortDate(client.birth_date, lang)}</dd>
         <dt>{t("Телефон", "Phone")}</dt>

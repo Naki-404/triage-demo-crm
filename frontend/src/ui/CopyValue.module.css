@@ -1,0 +1,43 @@
+.wrap {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--q-2);
+  white-space: nowrap;
+}
+
+.copy {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--q-ink-3);
+  font: inherit;
+  font-family: var(--q-font-ui);
+  font-size: var(--q-text-xs);
+  cursor: pointer;
+  transition: opacity var(--q-dur-fast) var(--q-ease);
+}
+
+.copy:hover {
+  color: var(--q-kok);
+}
+
+.copy[data-state="ok"] {
+  color: var(--q-ok);
+}
+
+.copy[data-state="failed"] {
+  color: var(--q-danger);
+}
+
+/* with a mouse the action waits for the row; by touch and by keyboard it is always reachable */
+@media (hover: hover) {
+  .copy[data-state="idle"] {
+    opacity: 0;
+  }
+
+  .wrap:hover .copy,
+  tr:hover .copy,
+  .copy:focus-visible {
+    opacity: 1;
+  }
+}

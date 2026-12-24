@@ -1,6 +1,6 @@
 /** GET /api/auth/sessions and DELETE /api/auth/sessions/{id}. The current session is ended with "Log out", not here. */
 import { useState } from "react";
-import { listSessions, revokeSession } from "../../../api/auth";
+import { listSessions, revokeOtherSessions, revokeSession } from "../../../api/auth";
 import type { SessionOut } from "../../../api/types";
 import { useSession, useT } from "../../../app/session";
 import { dateTime } from "../../../lib/format";
@@ -27,6 +27,21 @@ export function SessionsList() {
       toast({ tone: "error", text: `${t("Не удалось завершить сеанс", "Could not end the session")}: ${error.detail}`, requestId: error.requestId });
     } finally {
       setBusyId(null);
+    }
+  };
+
+  const [endingAll, setEndingAll] = useState(false);
+  const revokeOthers = async () => {
+    setEndingAll(true);
+    try {
+      const { ended } = await revokeOtherSessions();
+      toast({ tone: "ok", text: t(`Завершено сеансов: ${ended}`, `Sessions ended: ${ended}`) });
+      sessions.reload();
+    } catch (err) {
+      const error = toApiError(err);
+      toast({ tone: "error", text: `${t("Не удалось завершить сеансы", "Could not end the sessions")}: ${error.detail}`, requestId: error.requestId });
+    } finally {
+      setEndingAll(false);
     }
   };
 
@@ -63,7 +78,16 @@ export function SessionsList() {
 
   return (
     <DataState resource={sessions} isEmpty={(list) => list.length === 0} empty={t("Открытых сеансов нет", "No open sessions")}>
-      {(list) => <DataTable caption={t("Сеансы", "Sessions")} captionHidden columns={columns} rows={list} rowKey={(s) => s.id} />}
+      {(list) => (
+        <div className={styles.form}>
+          <DataTable caption={t("Сеансы", "Sessions")} captionHidden columns={columns} rows={list} rowKey={(s) => s.id} />
+          {list.some((s) => !s.current) && (
+            <div className={styles.actions}>
+              <Button busy={endingAll} onClick={() => void revokeOthers()}>{t("Выйти на всех других устройствах", "Sign out on all other devices")}</Button>
+            </div>
+          )}
+        </div>
+      )}
     </DataState>
   );
 }

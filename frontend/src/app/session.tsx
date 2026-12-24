@@ -30,6 +30,8 @@ export type SessionValue = {
   /** After a successful login, or after the profile changed. */
   setUser: (user: User) => void;
   signOut: () => Promise<void>;
+  /** The session ended by itself (expired or closed elsewhere), not by "Log out". */
+  ended: boolean;
 };
 
 const SessionContext = createContext<SessionValue | null>(null);
@@ -45,6 +47,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(initialLang);
   const [standUi, setStandUi] = useState(false);
   const [company, setCompany] = useState("Bilim Academy");
+  const [ended, setEnded] = useState(false);
 
   useEffect(() => {
     document.documentElement.lang = lang;
@@ -70,6 +73,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setUnauthorizedHandler(() => {
         setUserState(null);
         setStatus("anonymous");
+        setEnded(true);
       }),
     [],
   );
@@ -82,6 +86,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const setUser = useCallback((next: User) => {
     setUserState(next);
     setStatus("signed-in");
+    setEnded(false);
   }, []);
 
   const signOut = useCallback(async () => {
@@ -107,8 +112,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       can: (action) => canRole(user?.role, action, { standUi }),
       setUser,
       signOut,
+      ended,
     }),
-    [status, user, lang, setLang, standUi, company, setUser, signOut],
+    [status, user, lang, setLang, standUi, company, setUser, signOut, ended],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

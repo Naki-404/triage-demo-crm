@@ -10,8 +10,10 @@ from .vulns import all_keys as vuln_keys
 
 
 class LoginIn(BaseModel):
-    username: str = Field(min_length=1, max_length=64)
+    # the user name or the e-mail address
+    username: str = Field(min_length=1, max_length=254)
     password: str = Field(min_length=1, max_length=128)
+    remember: bool = False
 
 
 class UserOut(BaseModel):
@@ -25,6 +27,7 @@ class UserOut(BaseModel):
     full_name: str | None = None
     phone: str | None = None
     last_login_at: datetime | None = None
+    must_change_password: bool = False
 
     model_config = {"from_attributes": True}
 
@@ -40,7 +43,23 @@ class UserPatch(BaseModel):
 
 
 class PasswordChangeIn(BaseModel):
-    current_password: str = Field(min_length=1, max_length=128)
+    # not asked while a temporary password is in force: the person has just signed in with it
+    current_password: str | None = Field(default=None, max_length=128)
+    new_password: str = Field(min_length=1, max_length=128)
+
+
+class LinkCheckIn(BaseModel):
+    token: str = Field(min_length=1, max_length=128)
+
+
+class LinkCheckOut(BaseModel):
+    username: str
+    full_name: str | None
+    purpose: Literal["invite", "reset"]
+    expires_at: datetime
+
+
+class LinkUseIn(LinkCheckIn):
     new_password: str = Field(min_length=1, max_length=128)
 
 
@@ -275,12 +294,29 @@ class UserAdminPatch(BaseModel):
 class UserAdminOut(UserOut):
     clients_count: int = 0
     open_tasks: int = 0
+    open_sessions: int = 0
+    locked_until: datetime | None = None
     created_at: datetime | None = None
 
 
 class UserCreatedOut(BaseModel):
     user: UserAdminOut
     temporary_password: str
+    # path and fragment of the one-time link; the SPA adds its own origin
+    link_path: str
+    link_expires_at: datetime
+
+
+class ColleagueOut(BaseModel):
+    """What everyone signed in sees about a colleague."""
+
+    id: int
+    username: str
+    full_name: str | None
+    role: UserRole
+    is_active: bool
+
+    model_config = {"from_attributes": True}
 
 
 # ------------------------------------------------------------------------------------------------- leads

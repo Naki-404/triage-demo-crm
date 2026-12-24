@@ -23,6 +23,8 @@ ANY_ROLE = require_roles(UserRole.admin, UserRole.manager, UserRole.viewer)
 WRITE_ROLE = require_roles(UserRole.admin, UserRole.manager)
 
 ALLOWED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".webp"}
+# strict_rules: the type comes from the file itself, never from the browser that uploaded it
+FILE_TYPES = {".pdf": "application/pdf", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
 KINDS = {"passport", "contract", "receipt", "other"}
 _CONTROL = re.compile(r"[\x00-\x1f\x7f\"\\/]")
 
@@ -31,6 +33,18 @@ def _upload_dir() -> Path:
     base = Path(settings.UPLOAD_DIR).resolve()
     base.mkdir(parents=True, exist_ok=True)
     return base
+
+
+def _sniff(data: bytes) -> str | None:
+    if data.startswith(b"%PDF-"):
+        return "application/pdf"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
 
 
 def _client_for(db: Session, client_id: int, user: User) -> Client:
@@ -71,12 +85,18 @@ async def upload_document(
         raise HTTPException(status_code=413, detail="File is too large")
     if not data:
         raise HTTPException(status_code=422, detail="File is empty")
+    content_type = (file.content_type or "application/octet-stream")[:127]
+    if settings.strict_rules:
+        content_type = FILE_TYPES[Path(filename).suffix.lower()]
+        if _sniff(data) != content_type:
+            emit("documents.upload_refused", "warning", f"content does not match the extension: {filename[:80]}", request)
+            raise HTTPException(status_code=415, detail="The file content does not match its extension")
     stored = secrets.token_hex(16)
     (_upload_dir() / stored).write_bytes(data)
     doc = Document(
         client_id=client_id,
         filename=filename,
-        content_type=(file.content_type or "application/octet-stream")[:127],
+        content_type=content_type,
         size=len(data),
         stored_name=stored,
         kind=kind if kind in KINDS else "other",
@@ -100,7 +120,7 @@ def download_document(doc_id: int, db: Session = Depends(get_db), user: User = D
         raise HTTPException(status_code=404, detail="File is missing")
     return Response(
         content=path.read_bytes(),
-        media_type=doc.content_type,
+        media_type=FILE_TYPES.get(Path(doc.filename).suffix.lower(), "application/octet-stream") if settings.strict_rules else doc.content_type,
         headers={"Content-Disposition": f"inline; filename*=UTF-8''{quote(doc.filename)}", "Cache-Control": "private, max-age=300"},
     )
 

@@ -55,7 +55,10 @@ scripts, styles, fonts and API, no `Server`/`Via` headers, header and body timeo
 request limit, and a 404 at the edge for scanner probes (`/.env`, `/.git`, `*.php`, `/wp-*` and similar).
 
 **Application**: API docs and the OpenAPI schema are off in production; unknown `/api/*` paths and dotfiles get
-404 instead of the SPA page.
+404 instead of the SPA page. `ENVIRONMENT=production` also turns on the strict rules (`settings.strict_rules`) that the
+lab stand leaves loose: contract links are signed with `SECRET_KEY` and expire after 30 days, leads sort only by known
+columns, a document's type comes from its content, refunds of one payment are counted together. Passwords and tokens are
+masked in the request log.
 
 ## Backups
 

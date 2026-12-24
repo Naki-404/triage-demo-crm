@@ -20,7 +20,8 @@ REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 _IIN_RE = re.compile(r"(?<!\d)\d{12}(?!\d)")
 _PHONE_RE = re.compile(r"\+?\d[\d\s().-]{8,}\d")
 _EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
-_SECRET_FIELD_RE = re.compile(r'("(?:password|token|secret|card_token|signature)"\s*:\s*")(?:[^"\\]|\\.)*(")', re.IGNORECASE)
+# Any JSON field whose name ends like a secret: password, new_password, current_password, card_token, ...
+_SECRET_FIELD_RE = re.compile(r'("\w*(?:password|token|secret|signature)"\s*:\s*")(?:[^"\\]|\\.)*("|$)', re.IGNORECASE)
 MAX_BODY_CHARS = 2000
 
 # Fields attached to the ECS line of the current request by emit() (merged by the middleware).

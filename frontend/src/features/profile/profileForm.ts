@@ -4,6 +4,7 @@
  * webhook_url: `role` cannot reach /api/auth/me from this screen.
  */
 import type { ProfilePatch, User } from "../../api/types";
+import { PASSWORD_MIN } from "../account/passwordRules";
 
 export type ProfileDraft = { email: string; full_name: string; phone: string };
 
@@ -44,7 +45,7 @@ export function webhookChange(user: User, raw: string): ProfilePatch | null {
   return next === (user.webhook_url ?? null) ? null : { webhook_url: next };
 }
 
-export const PASSWORD_MIN = 10;
+export { PASSWORD_MIN };
 
 export type PasswordField = "current" | "next" | "confirm";
 export type PasswordProblem = { field: PasswordField; text: readonly [string, string] };

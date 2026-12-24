@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from ..auth import require_roles
 from ..db import get_db
-from ..models import User, UserRole
+from ..models import User, UserRole, utcnow
 from ..schemas import (
     ContractCreate,
     ContractOut,
@@ -17,7 +17,7 @@ from ..schemas import (
     PaymentOut,
     PaymentWebhookIn,
 )
-from ..services import catalog, contracts, enrollments, installments, payments
+from ..services import audit, catalog, contracts, enrollments, installments, payments
 from ..services.commerce_pricing import CommerceError
 
 router = APIRouter(tags=["commerce"])
@@ -197,11 +197,14 @@ def export_1c(
     db: Session = Depends(get_db),
     user: User = Depends(require_roles(UserRole.admin, UserRole.manager)),
 ):
-    _contract_for_user(db, contract_id, user)
+    contract = _contract_for_user(db, contract_id, user)
     try:
         data = contracts.export_1c_xml(db, contract_id)
     except CommerceError as exc:
         raise _http(exc) from exc
+    contract.exported_1c_at = utcnow()
+    db.commit()
+    audit.record(db, user, "contract.exported_1c", f"contract={contract.number}")
     return Response(content=data, media_type="application/xml", headers={"Content-Disposition": f'attachment; filename="contract-{contract_id}.xml"'})
 
 

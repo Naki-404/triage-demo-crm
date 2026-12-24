@@ -1,13 +1,13 @@
 /** /api/auth: login, session, profile (routers/auth.py). */
 import { del, get, patch, post, type CallOptions } from "./client";
-import type { AuthOut, PasswordChangeIn, ProfilePatch, SessionOut, StatusOk, User, WebhookTestOut } from "./types";
+import type { AccountLinkInfo, AuthOut, PasswordChangeIn, ProfilePatch, SessionOut, StatusOk, User, WebhookTestOut } from "./types";
 
 /**
  * POST /api/auth/login. No `next` parameter is sent and the X-Redirect-To response header is
  * ignored: after login the SPA always stays where its own router puts it.
  */
-export async function login(username: string, password: string, opts?: CallOptions): Promise<User> {
-  const out = await post<AuthOut>("/api/auth/login", { username, password }, { ...opts, resetOn401: false });
+export async function login(username: string, password: string, remember = false, opts?: CallOptions): Promise<User> {
+  const out = await post<AuthOut>("/api/auth/login", { username, password, remember }, { ...opts, resetOn401: false });
   return out.user;
 }
 
@@ -46,6 +46,22 @@ export function listSessions(opts?: CallOptions): Promise<SessionOut[]> {
 
 export function revokeSession(id: number): Promise<StatusOk> {
   return del<StatusOk>(`/api/auth/sessions/${id}`);
+}
+
+/** DELETE /api/auth/sessions: signs the user out everywhere except here. */
+export function revokeOtherSessions(): Promise<StatusOk & { ended: number }> {
+  return del<StatusOk & { ended: number }>("/api/auth/sessions");
+}
+
+/** Who a one-time link is for; 410 when it is used, expired or replaced. The token travels in the body, never in a URL. */
+export function checkAccountLink(token: string, opts?: CallOptions): Promise<AccountLinkInfo> {
+  return post<AccountLinkInfo>("/api/auth/link/check", { token }, opts);
+}
+
+/** Sets the password with a one-time link and signs the person in. */
+export async function consumeAccountLink(token: string, newPassword: string): Promise<User> {
+  const out = await post<AuthOut>("/api/auth/link/use", { token, new_password: newPassword });
+  return out.user;
 }
 
 /** POST /api/auth/me/webhook/test (AM only; 400 without a webhook, 429 when repeated quickly). */
