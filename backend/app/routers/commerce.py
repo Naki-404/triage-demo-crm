@@ -4,20 +4,24 @@ from sqlalchemy.orm import Session
 
 from ..auth import require_roles
 from ..db import get_db
-from ..models import User, UserRole, utcnow
+from ..models import Package, User, UserRole, utcnow
 from ..schemas import (
     ContractCreate,
     ContractOut,
+    CourseCreate,
     CourseOut,
+    CoursePatch,
     EnrollIn,
     EnrollmentOut,
     InstallmentOut,
     InstallmentPlanIn,
+    PackageCreate,
     PackageOut,
+    PackagePatch,
     PaymentOut,
     PaymentWebhookIn,
 )
-from ..services import audit, catalog, contracts, enrollments, installments, payments
+from ..services import audit, catalog, contracts, enrollments, installments, payments, schedule
 from ..services.commerce_pricing import CommerceError
 
 router = APIRouter(tags=["commerce"])
@@ -42,18 +46,47 @@ def _contract_for_user(db: Session, contract_id: int, user: User):
 
 
 @router.get("/api/courses", response_model=list[CourseOut])
-def courses(db: Session = Depends(get_db), _: User = Depends(require_roles(UserRole.admin, UserRole.manager, UserRole.viewer))):
-    return [CourseOut.model_validate(c) for c in catalog.list_courses(db)]
+def courses(
+    include_withdrawn: bool = False,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_roles(UserRole.admin, UserRole.manager, UserRole.viewer)),
+):
+    return [CourseOut.model_validate(c) for c in catalog.list_courses(db, active_only=not include_withdrawn)]
+
+
+@router.post("/api/courses", response_model=CourseOut, status_code=status.HTTP_201_CREATED)
+def create_course_route(payload: CourseCreate, db: Session = Depends(get_db), user: User = Depends(require_roles(UserRole.admin))):
+    return CourseOut.model_validate(catalog.create_course(db, user, payload))
+
+
+@router.patch("/api/courses/{course_id}", response_model=CourseOut)
+def patch_course_route(course_id: int, payload: CoursePatch, db: Session = Depends(get_db), user: User = Depends(require_roles(UserRole.admin))):
+    return CourseOut.model_validate(catalog.update_course(db, user, course_id, payload))
+
+
+def _package_out(package: Package) -> PackageOut:
+    item = PackageOut.model_validate(package)
+    item.course_ids = [i.course_id for i in package.items]
+    return item
 
 
 @router.get("/api/packages", response_model=list[PackageOut])
-def packages(db: Session = Depends(get_db), _: User = Depends(require_roles(UserRole.admin, UserRole.manager, UserRole.viewer))):
-    out = []
-    for p in catalog.list_packages(db):
-        item = PackageOut.model_validate(p)
-        item.course_ids = [i.course_id for i in p.items]
-        out.append(item)
-    return out
+def packages(
+    include_withdrawn: bool = False,
+    db: Session = Depends(get_db),
+    _: User = Depends(require_roles(UserRole.admin, UserRole.manager, UserRole.viewer)),
+):
+    return [_package_out(p) for p in catalog.list_packages(db, active_only=not include_withdrawn)]
+
+
+@router.post("/api/packages", response_model=PackageOut, status_code=status.HTTP_201_CREATED)
+def create_package_route(payload: PackageCreate, db: Session = Depends(get_db), user: User = Depends(require_roles(UserRole.admin))):
+    return _package_out(catalog.create_package(db, user, payload))
+
+
+@router.patch("/api/packages/{package_id}", response_model=PackageOut)
+def patch_package_route(package_id: int, payload: PackagePatch, db: Session = Depends(get_db), user: User = Depends(require_roles(UserRole.admin))):
+    return _package_out(catalog.update_package(db, user, package_id, payload))
 
 
 @router.post("/api/enrollments", response_model=list[EnrollmentOut], status_code=status.HTTP_201_CREATED)
@@ -88,7 +121,11 @@ def client_enrollments(
     if customers.client_for_user(db, client_id, user) is None:
         raise HTTPException(status_code=404, detail="Not found")
     rows = enrollments.list_for_client(db, client_id)
-    return [EnrollmentOut.model_validate(r) for r in rows]
+    seats = schedule.groups_of_enrollments(db, [r.id for r in rows])
+    out = [EnrollmentOut.model_validate(r) for r in rows]
+    for item in out:
+        item.group_id, item.group_name = seats.get(item.id, (None, None))
+    return out
 
 
 @router.post("/api/contracts", response_model=ContractOut, status_code=status.HTTP_201_CREATED)

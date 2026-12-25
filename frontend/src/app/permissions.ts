@@ -24,6 +24,13 @@ export const PERMISSIONS = {
   "refunds.create": AM,
   /** refunds above MANAGER_REFUND_LIMIT_KZT */
   "refunds.over_limit": A,
+  /** create, edit and withdraw courses and packages */
+  "catalog.manage": A,
+  "schedule.read": AMV,
+  /** groups and lessons */
+  "schedule.manage": A,
+  /** give a client a seat in a group */
+  "schedule.seat": AM,
   "leads.read": AMV,
   "leads.write": AM,
   "leads.export": AM,

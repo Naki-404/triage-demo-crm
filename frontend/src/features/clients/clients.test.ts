@@ -95,6 +95,7 @@ describe("labels", () => {
 describe("contract helpers", () => {
   const enrollment = (id: number, price: string, contract_id: number | null = null): Enrollment => ({
     id, client_id: 1, course_id: id, contract_id, package_id: null, price_kzt: price, discount_pct: 0, created_at: "2026-12-01T10:00:00Z",
+    group_id: null, group_name: null,
   });
 
   it("keeps only enrollments without a contract", () => {

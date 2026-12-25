@@ -241,6 +241,54 @@ class Enrollment(Base):
     contract: Mapped[Contract | None] = relationship(back_populates="enrollments")
 
 
+class StudyGroup(Base):
+    """A class that studies one course together: teacher, room, number of seats."""
+
+    __tablename__ = "study_groups"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    course_id: Mapped[int] = mapped_column(ForeignKey("courses.id"), index=True)
+    name: Mapped[str] = mapped_column(String(64), unique=True)
+    teacher: Mapped[str] = mapped_column(String(255))
+    # Empty for online groups; a named room cannot hold two lessons at once
+    room: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    capacity: Mapped[int] = mapped_column(Integer, default=12)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    course: Mapped[Course] = relationship()
+    lessons: Mapped[list["Lesson"]] = relationship(back_populates="group", cascade="all, delete-orphan")
+    members: Mapped[list["GroupMember"]] = relationship(back_populates="group", cascade="all, delete-orphan")
+
+
+class Lesson(Base):
+    __tablename__ = "lessons"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("study_groups.id"), index=True)
+    starts_at: Mapped[datetime] = mapped_column(DateTime, index=True)  # UTC
+    ends_at: Mapped[datetime] = mapped_column(DateTime)
+    topic: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    cancelled: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    group: Mapped[StudyGroup] = relationship(back_populates="lessons")
+
+
+class GroupMember(Base):
+    """A seat in a group. It belongs to an enrollment, so one paid course is studied in one group."""
+
+    __tablename__ = "group_members"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    group_id: Mapped[int] = mapped_column(ForeignKey("study_groups.id"), index=True)
+    enrollment_id: Mapped[int] = mapped_column(ForeignKey("enrollments.id"), unique=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+
+    group: Mapped[StudyGroup] = relationship(back_populates="members")
+    enrollment: Mapped[Enrollment] = relationship()
+
+
 class Installment(Base):
     __tablename__ = "installments"
     __table_args__ = (UniqueConstraint("contract_id", "seq", name="uq_installment_contract_seq"),)

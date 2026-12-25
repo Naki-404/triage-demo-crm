@@ -139,6 +139,11 @@ export type Course = { id: number; code: string; title: string; description: str
 
 export type Package = { id: number; code: string; title: string; price_kzt: Money; is_active: boolean; course_ids: number[] };
 
+export type CourseCreate = { code: string; title: string; description?: string | null; price_kzt: Money };
+export type CoursePatch = Partial<Omit<CourseCreate, "code">> & { is_active?: boolean };
+export type PackageCreate = { code: string; title: string; price_kzt: Money; course_ids: number[] };
+export type PackagePatch = Partial<Omit<PackageCreate, "code">> & { is_active?: boolean };
+
 export type EnrollIn = { client_id: number; course_id?: number | null; package_id?: number | null; discount_pct?: number; price_kzt?: Money | null };
 
 export type Enrollment = {
@@ -150,7 +155,64 @@ export type Enrollment = {
   price_kzt: Money;
   discount_pct: number;
   created_at: IsoDateTime;
+  /** The study group this enrollment has a seat in. */
+  group_id: number | null;
+  group_name: string | null;
 };
+
+// ------------------------------------------------------------------------------------------ schedule
+export type Group = {
+  id: number;
+  name: string;
+  course_id: number;
+  course_code: string;
+  course_title: string;
+  teacher: string;
+  /** null: an online group. */
+  room: string | null;
+  capacity: number;
+  is_active: boolean;
+  members_count: number;
+  lessons_total: number;
+  lessons_left: number;
+  next_lesson_at: IsoDateTime | null;
+};
+
+/** `date` (YYYY-MM-DD), `start` and `end` (HH:MM) are Almaty time, ready to show; `starts_at` is UTC. */
+export type Lesson = {
+  id: number;
+  group_id: number;
+  group_name: string;
+  course_id: number;
+  course_title: string;
+  teacher: string;
+  room: string | null;
+  date: string;
+  start: string;
+  end: string;
+  starts_at: IsoDateTime;
+  duration_min: number;
+  topic: string | null;
+  cancelled: boolean;
+};
+
+export type GroupMember = {
+  enrollment_id: number;
+  client_id: number;
+  client_name: string;
+  contract_id: number | null;
+  contract_number: string | null;
+  contract_status: ContractStatus | null;
+};
+
+/** `hidden_members`: seats of clients that belong to other managers, counted but not named. */
+export type GroupDetail = Group & { lessons: Lesson[]; members: GroupMember[]; hidden_members: number };
+
+export type GroupCreate = { course_id: number; name: string; teacher: string; room: string | null; capacity: number };
+export type GroupPatch = Partial<Omit<GroupCreate, "course_id">> & { is_active?: boolean };
+/** weekdays: 0 = Monday; an empty list is a single lesson on first_date. */
+export type LessonSeriesIn = { first_date: string; start: string; duration_min: number; weekdays: number[]; count: number; topic: string | null };
+export type LessonPatch = { date?: string; start?: string; duration_min?: number; topic?: string | null; cancelled?: boolean };
 
 export type ContractStatus = "draft" | "active" | "completed" | "cancelled";
 export type PaymentStatus = "pending" | "paid" | "failed" | "refunded";

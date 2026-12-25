@@ -72,7 +72,7 @@ function ClientCardBody({ client, reloadClient }: { client: Client; reloadClient
   // Contracts and enrollments feed the stats and the header actions, so they load with the card.
   const contracts = useResource((signal) => listClientContracts(id, { signal }), [id]);
   const enrollments = useResource((signal) => listClientEnrollments(id, { signal }), [id]);
-  const courses = useResource((signal) => listCourses({ signal }), []);
+  const courses = useResource((signal) => listCourses({ signal }, true), []); // withdrawn too: past enrollments need their names
   const notes = useResource((signal) => listNotes(id, { signal }), [id], seen("notes"));
   const documents = useResource((signal) => listDocuments(id, { signal }), [id], seen("documents"));
   const tasks = useResource((signal) => listTasks({ scope: "all", client_id: id }, { signal }), [id], seen("tasks") && can("tasks.read"));
@@ -128,7 +128,7 @@ function ClientCardBody({ client, reloadClient }: { client: Client; reloadClient
     {
       id: "enrollments",
       label: `${t("Записи на курсы", "Enrollments")}${count(enrollments.data?.length)}`,
-      panel: <EnrollmentsPanel enrollments={enrollments} courseById={courseById} />,
+      panel: <EnrollmentsPanel enrollments={enrollments} courseById={courseById} clientName={client.name} />,
     },
     { id: "notes", label: `${t("Заметки", "Notes")}${count(notes.data?.length)}`, panel: <NotesPanel clientId={id} notes={notes} authorName={userName} /> },
     {
