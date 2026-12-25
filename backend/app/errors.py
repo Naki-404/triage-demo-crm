@@ -9,6 +9,7 @@ import logging
 
 import sentry_sdk
 from fastapi import FastAPI, Request
+from fastapi.encoders import jsonable_encoder
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import IntegrityError
@@ -58,7 +59,8 @@ def install_error_handlers(app: FastAPI) -> None:
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError):
         emit("validation_error", "info", "request validation failed", request, status_code=422)
-        return JSONResponse({"detail": exc.errors()}, status_code=422)
+        # errors() may carry a Decimal limit or an exception in "ctx", which plain json cannot write
+        return JSONResponse({"detail": jsonable_encoder(exc.errors())}, status_code=422)
 
     @app.exception_handler(Exception)
     async def _unhandled(request: Request, exc: Exception):
