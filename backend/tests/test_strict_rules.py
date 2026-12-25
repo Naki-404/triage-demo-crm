@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import time
+from datetime import datetime
 
 import pytest
 from test_workspace import contract_with_payment, login
@@ -24,9 +25,12 @@ def test_contract_link_needs_the_server_key_and_expires(client, db, strict):
     login(client, "manager")
     url = client.post(f"/api/contracts/{contract.id}/share").json()["url"]
     client.post("/api/auth/logout")
-    path = "/api/public" + url.split("/api/public")[1]
-    assert client.get(path).status_code == 200
     base = f"/api/public/contracts/{contract.id}"
+    path = f"{base}?{url.split('#')[1]}"
+    shown = client.get(path)
+    assert shown.status_code == 200
+    assert set(shown.json()["client"]) == {"name"}  # whoever holds the link does not get the phone or e-mail
+    assert datetime.fromisoformat(shown.json()["expires_at"]).timestamp() > time.time() + 29 * 86400
     assert client.get(f"{base}?sig={share_signature(contract)}").status_code == 404  # computable from the number alone
     past = int(time.time()) - 1
     assert client.get(f"{base}?exp={past}&sig={strict_share_signature(contract, past)}").status_code == 404

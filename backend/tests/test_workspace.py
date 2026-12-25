@@ -305,10 +305,12 @@ def test_shared_contract_link(client, db):
     contract, _ = contract_with_payment(db)
     login(client, "manager")
     url = client.post(f"/api/contracts/{contract.id}/share").json()["url"]
-    path = url.split(settings.BASE_URL.rstrip("/"))[1]
+    page, query = url.split("#")
+    assert page == f"{settings.BASE_URL.rstrip('/')}/share/{contract.id}"
     client.post("/api/auth/logout")
-    public = client.get(path)
+    public = client.get(f"/api/public/contracts/{contract.id}?{query}")
     assert public.status_code == 200 and public.json()["number"] == contract.number
+    assert public.json()["discount_pct"] == 0 and public.json()["expires_at"] is None
     assert client.get(f"/api/public/contracts/{contract.id}?sig=deadbeef").status_code == 404
     assert client.get("/api/public/contracts/999999?sig=deadbeef").status_code == 404
 

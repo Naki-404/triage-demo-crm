@@ -41,7 +41,7 @@ A = admin, M = manager (own records, 404 otherwise), V = viewer (read only).
 | Assignments / DL-1 | GET `/api/deep-learning/results` (AMV) |
 | Security / ML (new) | see W6 |
 
-No UI on purpose: `/api/payments/webhook`, `/api/integrations/1c/import`, `/api/public/contracts/{id}`.
+No UI on purpose: `/api/payments/webhook`, `/api/integrations/1c/import`.
 
 ## Target architecture (no new dependencies)
 ```

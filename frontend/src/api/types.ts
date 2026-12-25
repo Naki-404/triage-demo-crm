@@ -277,6 +277,21 @@ export type Refund = { id: number; payment_id: number; amount_kzt: Money; reason
 /** Managers get 403 above this amount (backend MANAGER_REFUND_LIMIT). */
 export const MANAGER_REFUND_LIMIT_KZT = 100_000;
 export type ShareLink = { url: string };
+/** GET /api/public/contracts/{id}: what the client sees by the link, without signing in. */
+export type SharedContract = {
+  number: string;
+  status: ContractStatus;
+  signed_at: string | null;
+  /** When the link stops working; null on the stand, where links do not expire. */
+  expires_at: string | null;
+  total_kzt: string;
+  discount_pct: number;
+  paid_kzt: string;
+  client: { name: string } | null;
+  courses: { title: string; price_kzt: string }[];
+  schedule: { seq: number; due_date: string; amount_kzt: string; status: InstallmentStatus }[];
+  school: string;
+};
 
 // --------------------------------------------------------------------------------------------------- leads
 export type LeadStage = "new" | "contacted" | "trial" | "offer" | "won" | "lost";

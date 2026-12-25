@@ -1,6 +1,6 @@
 /** Root: session, UI language for the primitives, toasts, then login or the Shell with the route table. */
 import { lazy, Suspense, type ReactNode } from "react";
-import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { matchPath, Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { ToastProvider, UiLangContext } from "../ui";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { RequireRole } from "./guards";
@@ -11,7 +11,8 @@ import { SessionProvider, useSession, useT } from "./session";
 import { Shell } from "./Shell";
 import styles from "./App.module.css";
 
-// not in the route table: these two replace the Shell
+// not in the route table: these replace the Shell
+const SharedContractPage = lazy(async () => ({ default: (await import("../features/share/SharedContractPage")).SharedContractPage }));
 const WelcomePage = lazy(async () => ({ default: (await import("../features/account/WelcomePage")).WelcomePage }));
 const ForcedPasswordPage = lazy(async () => ({ default: (await import("../features/account/ForcedPasswordPage")).ForcedPasswordPage }));
 
@@ -78,9 +79,11 @@ function RouteBoundary({ children }: { children: ReactNode }) {
 function AppBody() {
   const { status, lang, user } = useSession();
   const { pathname } = useLocation();
-  // a one-time link works whoever is signed in here at the moment
+  // links sent to people work whoever is signed in here at the moment
+  const shared = matchPath("/share/:id", pathname);
   const welcome = pathname === "/welcome";
   const temporary = status === "signed-in" && user?.must_change_password === true;
+  const standalone = shared ? <SharedContractPage id={shared.params.id} /> : welcome ? <WelcomePage /> : temporary ? <ForcedPasswordPage /> : null;
   return (
     <UiLangContext.Provider value={lang}>
       <ToastProvider>
@@ -89,13 +92,13 @@ function AppBody() {
             <Loading />
           </div>
         )}
-        {status !== "booting" && (welcome || temporary) && (
+        {status !== "booting" && standalone && (
           <RouteBoundary>
-            <Suspense fallback={<div className={styles.boot}><Loading /></div>}>{welcome ? <WelcomePage /> : <ForcedPasswordPage />}</Suspense>
+            <Suspense fallback={<div className={styles.boot}><Loading /></div>}>{standalone}</Suspense>
           </RouteBoundary>
         )}
-        {status === "anonymous" && !welcome && <LoginPage />}
-        {status === "signed-in" && !welcome && !temporary && (
+        {status === "anonymous" && !standalone && <LoginPage />}
+        {status === "signed-in" && !standalone && (
           <Shell>
             <RouteBoundary>
               <AppRoutes />
