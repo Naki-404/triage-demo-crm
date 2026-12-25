@@ -1,0 +1,17 @@
+.value {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-family: var(--q-font-mono);
+  font-size: inherit;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-decoration: underline dotted var(--q-line-strong);
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.value:hover {
+  color: var(--q-kok);
+}

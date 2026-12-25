@@ -3,9 +3,9 @@ import { Link, useSearchParams } from "react-router-dom";
 import { listContracts } from "../../api/reports";
 import type { ContractRow } from "../../api/types";
 import { useSession, useT } from "../../app/session";
-import { num, shortDate } from "../../lib/format";
+import { num, overdueText, shortDate } from "../../lib/format";
 import { useResource } from "../../lib/useResource";
-import { DataState, DataTable, FilterChips, LabelPill, Money, PageHeader, Pager, SearchForm, type Column } from "../../ui";
+import { CopyValue, DataState, DataTable, FilterChips, LabelPill, Money, PageHeader, Pager, SearchForm, type Column } from "../../ui";
 import { PaidShare } from "./components/PaidShare";
 import { CONTRACT_STATUS, CONTRACT_STATUSES, contractStatusOf, isContractStatus } from "./labels";
 import { pageFrom, queryFrom, withChanges } from "../../lib/params";
@@ -37,7 +37,7 @@ export function ContractsPage() {
       header: t("Номер", "Number"),
       cell: (c) => (
         <div className={styles.stack}>
-          <Link to={`/contracts/${c.id}`} className={styles.mono}>{c.number}</Link>
+          <CopyValue value={c.number}><Link to={`/contracts/${c.id}`} className={styles.mono}>{c.number}</Link></CopyValue>
           <span className={styles.sub}>{shortDate(c.signed_at ?? c.created_at, lang)}</span>
         </div>
       ),
@@ -56,11 +56,16 @@ export function ContractsPage() {
       cell: (c) =>
         c.overdue ? (
           <span className={styles.late}>
-            <span className="q-num">{shortDate(c.next_due, lang)}</span> · {t("просрочка", "overdue")}
+            <span className="q-num">{shortDate(c.next_due, lang)}</span> · {overdueText(c.next_due, lang)}
           </span>
         ) : (
           <span className="q-num">{shortDate(c.next_due, lang)}</span>
         ),
+    },
+    {
+      id: "1c",
+      header: t("Выгружен в 1С", "Sent to 1C"),
+      cell: (c) => (c.exported_1c_at ? <span className="q-num">{shortDate(c.exported_1c_at, lang)}</span> : <span className={styles.quiet}>{t("нет", "no")}</span>),
     },
   ];
 

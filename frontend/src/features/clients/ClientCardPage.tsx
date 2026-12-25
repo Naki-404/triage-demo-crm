@@ -144,7 +144,7 @@ function ClientCardBody({ client, reloadClient }: { client: Client; reloadClient
       <PageHeader
         back={{ to: "/clients", label: t("Клиенты", "Clients") }}
         title={client.name}
-        meta={`${t("ИИН", "IIN")} ${client.iin} · ${t("клиент с", "client since")} ${shortDate(client.created_at, lang)}`}
+        meta={`${t("Клиент с", "Client since")} ${shortDate(client.created_at, lang)}`}
         actions={
           can("clients.write") && (
             <>

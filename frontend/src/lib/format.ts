@@ -67,6 +67,12 @@ export function dateTime(value: string | null | undefined, lang: Lang = "ru"): s
   return d ? d.toLocaleString(locale(lang), { dateStyle: "short", timeStyle: "short" }) : value;
 }
 
+/** Hours and minutes only, for something that happens within the hour. */
+export function timeOnly(value: string | null | undefined, lang: Lang = "ru"): string {
+  const d = parseDate(value);
+  return d ? d.toLocaleTimeString(locale(lang), { timeStyle: "short" }) : "—";
+}
+
 /** Short month name for a "YYYY-MM" key. */
 export function monthLabel(ym: string, lang: Lang): string {
   const [y, m] = ym.split("-").map(Number);
@@ -98,6 +104,13 @@ export function daysSince(value: string | null | undefined, today: Date = new Da
   const a = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
   const b = Date.UTC(today.getFullYear(), today.getMonth(), today.getDate());
   return Math.round((b - a) / 86400000);
+}
+
+/** «просрочен 42 дня»; plain «просрочен» on the due day itself. */
+export function overdueText(due: string | null | undefined, lang: Lang, today: Date = new Date()): string {
+  const word = tr(lang, "просрочен", "overdue");
+  const days = daysSince(due, today);
+  return days !== null && days > 0 ? `${word} ${daysWord(days, lang)}` : word;
 }
 
 /** «42 дня» с правильным окончанием. */

@@ -8,6 +8,7 @@ from collections import defaultdict
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from ..auth import require_roles
@@ -51,16 +52,21 @@ def list_refunds(payment_id: int, db: Session = Depends(get_db), user: User = De
 @router.post("/api/payments/{payment_id}/refunds", response_model=RefundOut, status_code=status.HTTP_201_CREATED)
 def refund_payment(payment_id: int, payload: RefundIn, request: Request, db: Session = Depends(get_db), user: User = Depends(WRITE_ROLE)):
     payment = _visible_payment(db, payment_id, user)
+    already = Decimal("0")
+    if settings.strict_rules:
+        db.refresh(payment, with_for_update=True)  # two refunds at once must see each other
+        already = Decimal(db.query(func.coalesce(func.sum(Refund.amount_kzt), 0)).filter(Refund.payment_id == payment_id).scalar())
+    total = already + payload.amount_kzt
     if payment.status not in (PaymentStatus.paid,):
         raise HTTPException(status_code=409, detail="Only a paid payment can be refunded")
-    if payload.amount_kzt > payment.amount_kzt:
+    if total > payment.amount_kzt:
         raise HTTPException(status_code=400, detail="The refund is larger than the payment")
-    if user.role == UserRole.manager and payload.amount_kzt > MANAGER_REFUND_LIMIT:
-        emit("payments.refund_over_limit", "warning", f"refund {payload.amount_kzt} above the manager limit", request, payment_id=payment_id)
+    if user.role == UserRole.manager and total > MANAGER_REFUND_LIMIT:
+        emit("payments.refund_over_limit", "warning", f"refund {total} above the manager limit", request, payment_id=payment_id)
         raise HTTPException(status_code=403, detail=f"Refunds above {MANAGER_REFUND_LIMIT} KZT need an administrator")
     refund = Refund(payment_id=payment.id, amount_kzt=payload.amount_kzt, reason=payload.reason, created_by=user.id)
     db.add(refund)
-    if payload.amount_kzt == payment.amount_kzt:
+    if total == payment.amount_kzt:
         payment.status = PaymentStatus.refunded
     db.commit()
     db.refresh(refund)
@@ -74,7 +80,23 @@ def share_signature(contract: Contract) -> str:
     return hashlib.sha1(f"{contract.number}:{contract.id}".encode()).hexdigest()[:20]
 
 
+def strict_share_signature(contract: Contract, expires: int) -> str:
+    message = f"contract-share:{contract.id}:{contract.number}:{expires}"
+    return hmac.new(settings.SECRET_KEY.encode(), message.encode(), hashlib.sha256).hexdigest()
+
+
+def _share_link_valid(contract: Contract, sig: str, expires: int | None) -> bool:
+    if not settings.strict_rules:
+        return hmac.compare_digest(share_signature(contract).encode(), sig.encode())
+    if expires is None or expires < time.time():
+        return False
+    return hmac.compare_digest(strict_share_signature(contract, expires).encode(), sig.encode())
+
+
 def _client_ip(request: Request) -> str:
+    if settings.strict_rules:
+        # uvicorn has already taken the address from the trusted proxy (--proxy-headers)
+        return request.client.host if request.client else "-"
     # the service runs behind a reverse proxy that appends the real address
     forwarded = request.headers.get("x-forwarded-for")
     if forwarded:
@@ -88,13 +110,23 @@ def create_share_link(contract_id: int, db: Session = Depends(get_db), user: Use
     client = db.get(Client, contract.client_id) if contract else None
     if contract is None or client is None or not can_access(user, client):
         raise HTTPException(status_code=404, detail="Not found")
-    url = f"{settings.BASE_URL.rstrip('/')}/api/public/contracts/{contract.id}?sig={share_signature(contract)}"
+    query = f"sig={share_signature(contract)}"
+    if settings.strict_rules:
+        expires = int(time.time()) + settings.SHARE_LINK_DAYS * 86400
+        query = f"exp={expires}&sig={strict_share_signature(contract, expires)}"
+    url = f"{settings.BASE_URL.rstrip('/')}/api/public/contracts/{contract.id}?{query}"
     audit.record(db, user, "contract.shared", f"contract={contract.number}")
     return {"url": url}
 
 
 @router.get("/api/public/contracts/{contract_id}")
-def public_contract(contract_id: int, request: Request, sig: str = Query(..., min_length=1, max_length=64), db: Session = Depends(get_db)):
+def public_contract(
+    contract_id: int,
+    request: Request,
+    sig: str = Query(..., min_length=1, max_length=64),
+    exp: int | None = Query(default=None),
+    db: Session = Depends(get_db),
+):
     """What the client sees when opening the link from the manager: the contract and its payment schedule."""
     ip = _client_ip(request)
     now = time.monotonic()
@@ -104,7 +136,7 @@ def public_contract(contract_id: int, request: Request, sig: str = Query(..., mi
         emit("public.contract_throttled", "warning", "too many invalid contract links", request, contract_id=contract_id)
         raise HTTPException(status_code=429, detail="Too many attempts, try again later")
     contract = db.get(Contract, contract_id)
-    if contract is None or not hmac.compare_digest(share_signature(contract), sig):
+    if contract is None or not _share_link_valid(contract, sig, exp):
         _public_failures[ip].append(now)
         emit("public.contract_bad_link", "warning", "invalid contract link", request, contract_id=contract_id)
         raise HTTPException(status_code=404, detail="The link is invalid or expired")

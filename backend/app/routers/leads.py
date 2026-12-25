@@ -11,6 +11,7 @@ from sqlalchemy import func, text
 from sqlalchemy.orm import Session
 
 from ..auth import require_roles
+from ..config import settings
 from ..db import get_db
 from ..iin import InvalidIINError
 from ..models import Client, Course, Lead, LeadStage, User, UserRole, utcnow
@@ -24,6 +25,7 @@ ANY_ROLE = require_roles(UserRole.admin, UserRole.manager, UserRole.viewer)
 WRITE_ROLE = require_roles(UserRole.admin, UserRole.manager)
 
 SORT_FIELD_RE = re.compile(r"[a-z_]+")
+SORT_COLUMNS = {c: getattr(Lead, c) for c in ("name", "phone", "email", "source", "stage", "created_at", "updated_at")}
 
 
 def _scope(query, user: User):
@@ -44,6 +46,11 @@ def _order(query, sort: str | None):
     if not sort:
         return query.order_by(Lead.created_at.desc(), Lead.id.desc())
     field, _, direction = sort.partition(":")
+    if settings.strict_rules:
+        column = SORT_COLUMNS.get(field)
+        if column is None:
+            raise HTTPException(status_code=422, detail="Unknown sort column")
+        return query.order_by(column.desc() if direction.lower() == "desc" else column.asc(), Lead.id.desc())
     if not SORT_FIELD_RE.match(field):
         raise HTTPException(status_code=422, detail="Unknown sort column")
     return query.order_by(text(f"leads.{field} {'DESC' if direction.lower() == 'desc' else 'ASC'}"))
@@ -99,8 +106,8 @@ def export_leads(db: Session = Depends(get_db), user: User = Depends(WRITE_ROLE)
     writer = csv.writer(buf)
     writer.writerow(["id", "name", "phone", "email", "source", "stage", "comment", "created_at"])
     for lead in rows:
-        writer.writerow([lead.id, csv_safe(lead.name), csv_safe(lead.phone or ""), csv_safe(lead.email or ""), lead.source,
-                         lead.stage.value, lead.comment or "", lead.created_at.isoformat(timespec="seconds")])
+        writer.writerow([lead.id, csv_safe(lead.name), csv_safe(lead.phone or ""), csv_safe(lead.email or ""), csv_safe(lead.source) if settings.strict_rules else lead.source,
+                         lead.stage.value, csv_safe(lead.comment or "") if settings.strict_rules else lead.comment or "", lead.created_at.isoformat(timespec="seconds")])
     audit.record(db, user, "leads.exported", f"rows={len(rows)}")
     return Response(content=buf.getvalue().encode("utf-8"), media_type="text/csv",
                     headers={"Content-Disposition": 'attachment; filename="leads.csv"'})

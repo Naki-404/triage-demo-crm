@@ -8,21 +8,35 @@ from ..auth import (
     clear_login_failures,
     clear_session,
     create_session,
+    find_login_user,
     get_current_user,
     ip_locked,
     is_locked,
     register_ip_failure,
     register_login_failure,
-    hash_password,
     require_roles,
+    revoke_sessions,
+    set_password,
     verify_or_burn,
     verify_password,
 )
 from ..db import get_db
-from ..models import SessionToken, User, UserRole
-from ..observe import emit
-from ..schemas import AuthOut, LoginIn, PasswordChangeIn, SessionOut, UserOut, UserPatch, WebhookTestOut
-from ..services import audit, webhooks
+from ..models import SessionToken, User, UserRole, utcnow
+from ..observe import emit, mask_text
+from ..schemas import (
+    AuthOut,
+    LinkCheckIn,
+    LinkCheckOut,
+    LinkUseIn,
+    LoginIn,
+    PasswordChangeIn,
+    SessionOut,
+    UserOut,
+    UserPatch,
+    WebhookTestOut,
+)
+from ..services import account_links, audit, webhooks
+from ..services.account_links import LinkError
 from ..services.users import UserError, validate_new_password
 
 # one test ping per user per WEBHOOK_TEST_INTERVAL_S: the endpoint makes an outbound request
@@ -41,36 +55,35 @@ def login(
     next: str | None = Query(default=None),
 ):
     ip = request.client.host if request.client else None
-    user = db.query(User).filter(User.username == payload.username).first()
+    user = find_login_user(db, payload.username)
     rate_limited = not vulns.no_rate_limit_login()
     if rate_limited and ((user and is_locked(user)) or ip_locked(ip)):
-        emit("auth.login_locked", "warning", "login refused: account or address locked", request, username=payload.username)
+        emit("auth.login_locked", "warning", "login refused: account or address locked", request, username=mask_text(payload.username))
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     if not verify_or_burn(payload.password, user.password_hash if user else None) or user is None or not user.is_active:
         if rate_limited:
             register_login_failure(db, user)
             register_ip_failure(ip)
-        emit("auth.login_failed", "warning", "invalid credentials", request, username=payload.username)
+        emit("auth.login_failed", "warning", "invalid credentials", request, username=mask_text(payload.username))
         audit.record(db, user, "auth.login_failed", f"username={payload.username} ip={ip}")
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid credentials")
     clear_login_failures(db, user)
     clear_ip_failures(ip)
     request.state.user_id = user.id
-    create_session(db, user, response, request)
-    audit.record(db, user, "auth.login", f"ip={ip}")
+    create_session(db, user, response, request, remember=payload.remember)
+    audit.record(db, user, "auth.login", f"ip={ip} remember={payload.remember}")
     out = AuthOut(user=UserOut.model_validate(user))
     if next:
         if vulns.open_redirect():  # noqa: SIM114 — keep vuln vs safe branches explicit for stand demos
             response.headers["X-Redirect-To"] = next
-        elif next.startswith("/") and not next.startswith("//"):
+        elif next.startswith("/") and not next.startswith(("//", "/\\")):  # browsers read "/\\" as "//"
             response.headers["X-Redirect-To"] = next
     return out
 
 
 @router.post("/logout")
 def logout(request: Request, response: Response, db: Session = Depends(get_db)):
-    user_id = getattr(request.state, "user_id", None)
-    clear_session(db, request, response)
+    user_id = clear_session(db, request, response)
     if user_id:
         audit.record(db, user_id, "auth.logout")
     return {"status": "ok"}
@@ -121,28 +134,73 @@ def change_password(
     db: Session = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
-    if not verify_password(payload.current_password, user.password_hash):
+    if not user.must_change_password and not verify_password(payload.current_password or "", user.password_hash):
         emit("auth.password_change_refused", "warning", "wrong current password", request)
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Current password is wrong")
     try:
         validate_new_password(payload.new_password, user.username)
     except UserError as exc:
         raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
-    user.password_hash = hash_password(payload.new_password)
+    if verify_password(payload.new_password, user.password_hash):
+        raise HTTPException(status_code=422, detail="The new password must differ from the current one")
+    set_password(user, payload.new_password)
+    # whoever else knew the old password is signed out; this browser stays signed in
+    ended = revoke_sessions(db, user.id, keep_hash=request.state.session_hash)
+    account_links.revoke_links(db, user.id)
     db.commit()
-    audit.record(db, user, "auth.password_changed")
+    audit.record(db, user, "auth.password_changed", f"sessions_ended={ended}")
     return {"status": "ok"}
+
+
+@router.post("/link/check", response_model=LinkCheckOut)
+def check_link(payload: LinkCheckIn, db: Session = Depends(get_db)):
+    """Who a one-time link is for, so the page can greet the person and name the account."""
+    try:
+        link, user = account_links.find_link(db, payload.token)
+    except LinkError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    return LinkCheckOut(username=user.username, full_name=user.full_name, purpose=link.purpose, expires_at=link.expires_at)
+
+
+@router.post("/link/use", response_model=AuthOut)
+def use_link(payload: LinkUseIn, request: Request, response: Response, db: Session = Depends(get_db)):
+    """Sets the password with a one-time link and signs the person in."""
+    try:
+        link, user = account_links.find_link(db, payload.token)
+        validate_new_password(payload.new_password, user.username)
+        account_links.consume_link(db, link)
+    except LinkError as exc:
+        emit("auth.link_refused", "warning", "one-time link refused", request)
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    except UserError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=str(exc)) from exc
+    set_password(user, payload.new_password)
+    revoke_sessions(db, user.id)
+    db.commit()
+    request.state.user_id = user.id
+    create_session(db, user, response, request)
+    audit.record(db, user, "auth.link_used", f"purpose={link.purpose}")
+    return AuthOut(user=UserOut.model_validate(user))
 
 
 @router.get("/sessions", response_model=list[SessionOut])
 def my_sessions(request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
     current = getattr(request.state, "session_hash", None)
-    rows = db.query(SessionToken).filter(SessionToken.user_id == user.id).order_by(SessionToken.id.desc()).all()
+    rows = db.query(SessionToken).filter(SessionToken.user_id == user.id, SessionToken.expires_at >= utcnow()).order_by(SessionToken.id.desc()).all()
     return [
         SessionOut(id=r.id, ip=r.ip, user_agent=r.user_agent, created_at=r.created_at, last_seen_at=r.last_seen_at,
                    expires_at=r.expires_at, current=r.token_hash == current)
         for r in rows
     ]
+
+
+@router.delete("/sessions")
+def revoke_other_sessions(request: Request, db: Session = Depends(get_db), user: User = Depends(get_current_user)):
+    """Signs the user out everywhere except in this browser."""
+    ended = revoke_sessions(db, user.id, keep_hash=request.state.session_hash)
+    db.commit()
+    audit.record(db, user, "auth.sessions_revoked", f"count={ended}")
+    return {"status": "ok", "ended": ended}
 
 
 @router.delete("/sessions/{session_id}")

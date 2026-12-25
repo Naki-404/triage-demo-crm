@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sentry_sdk.integrations.fastapi import FastApiIntegration
 from sentry_sdk.integrations.starlette import StarletteIntegration
+from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
 
 from .config import production_problems, settings
 from .errors import install_error_handlers
@@ -30,6 +31,8 @@ def _init_sentry() -> None:
         release=f"qazaq-crm@{settings.APP_VERSION}",
         send_default_pii=send_pii,
         traces_sample_rate=0,
+        # the SDK matches whole field names and does not know these two
+        event_scrubber=EventScrubber(denylist=[*DEFAULT_DENYLIST, "new_password", "current_password"], recursive=True),
         integrations=[
             StarletteIntegration(transaction_style="endpoint"),
             FastApiIntegration(transaction_style="endpoint"),

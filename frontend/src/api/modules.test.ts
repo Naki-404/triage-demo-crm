@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { profileBody, updateProfile } from "./auth";
+import { checkAccountLink, consumeAccountLink, profileBody, updateProfile } from "./auth";
 import { leadSortParam, listLeads } from "./leads";
 import { ApiError } from "./client";
 import { ML_BOUNDS, getMlStatus, scoreRecent, scoreRequest } from "./ml";
@@ -90,5 +90,15 @@ describe("security / ML", () => {
     expect(apiErr.requestId).toBe("req-422");
     expect(apiErr.detail).toBe("Invalid request features");
     expect(apiErr.issues).toEqual([{ loc: ["hour"], msg: "Input should be less than or equal to 23", type: "less_than_equal" }]);
+  });
+});
+
+describe("one-time links", () => {
+  it("send the token in the body, never in the address", async () => {
+    const calls = stubFetch();
+    await checkAccountLink("secret-token");
+    await consumeAccountLink("secret-token", "Fresh-pass-2027");
+    expect(calls.map((c) => c.url)).toEqual(["/api/auth/link/check", "/api/auth/link/use"]);
+    expect(JSON.parse(String(calls[1]?.init.body))).toEqual({ token: "secret-token", new_password: "Fresh-pass-2027" });
   });
 });

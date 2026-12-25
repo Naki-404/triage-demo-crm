@@ -3,6 +3,7 @@ from datetime import datetime
 
 from fastapi import Depends, HTTPException, Request, Response, status
 from passlib.context import CryptContext
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from .config import settings
@@ -36,12 +37,14 @@ def revoke_sessions(db: Session, user_id: int, *, keep_hash: str | None = None) 
     return query.delete()
 
 
-def create_session(db: Session, user: User, response: Response, request: Request | None = None) -> SessionToken:
+def create_session(db: Session, user: User, response: Response, request: Request | None = None, *, remember: bool = False) -> SessionToken:
+    """Signs the user in. Without `remember` the cookie ends with the browser and the session after SESSION_EXPIRE_HOURS."""
+    hours = settings.SESSION_REMEMBER_DAYS * 24 if remember else settings.SESSION_EXPIRE_HOURS
     raw = new_session_token()
     row = SessionToken(
         user_id=user.id,
         token_hash=hash_token(raw),
-        expires_at=session_expiry(settings.SESSION_EXPIRE_HOURS),
+        expires_at=session_expiry(hours),
         ip=(request.client.host if request and request.client else None),
         user_agent=((request.headers.get("user-agent") or "")[:255] if request else None) or None,
         last_seen_at=utcnow(),
@@ -56,17 +59,26 @@ def create_session(db: Session, user: User, response: Response, request: Request
         httponly=True,
         secure=settings.COOKIE_SECURE,
         samesite="lax",
-        max_age=settings.SESSION_EXPIRE_HOURS * 3600,
+        max_age=hours * 3600 if remember else None,
     )
     return row
 
 
-def clear_session(db: Session, request: Request, response: Response) -> None:
+def clear_session(db: Session, request: Request, response: Response) -> int | None:
+    """Ends the session of the request; returns whose it was."""
     raw = request.cookies.get(COOKIE)
-    if raw:
-        db.query(SessionToken).filter(SessionToken.token_hash == hash_token(raw)).delete()
+    row = db.query(SessionToken).filter(SessionToken.token_hash == hash_token(raw)).first() if raw else None
+    user_id = row.user_id if row else None
+    if row:
+        db.delete(row)
         db.commit()
     response.delete_cookie(COOKIE)
+    return user_id
+
+
+# With a temporary password only these work: see who I am, choose a password, leave.
+_PASSWORD_CHANGE_PATHS = {"/api/auth/me", "/api/auth/password", "/api/auth/logout"}
+PASSWORD_CHANGE_REQUIRED = "Password change required"
 
 
 def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
@@ -90,7 +102,25 @@ def get_current_user(request: Request, db: Session = Depends(get_db)) -> User:
     if row.last_seen_at is None or (utcnow() - row.last_seen_at).total_seconds() > 60:
         row.last_seen_at = utcnow()
         db.commit()
+    if user.must_change_password and request.url.path not in _PASSWORD_CHANGE_PATHS:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail=PASSWORD_CHANGE_REQUIRED)
     return user
+
+
+def find_login_user(db: Session, identifier: str) -> User | None:
+    """The account by user name or e-mail, whatever the case. A user name never contains "@", so the two cannot clash."""
+    name = identifier.strip().lower()
+    column = User.email if "@" in name else User.username
+    return db.query(User).filter(func.lower(column) == name).order_by(User.id).first()
+
+
+def set_password(user: User, password: str, *, temporary: bool = False) -> None:
+    """A new password lifts a lock; the caller ends sessions and commits."""
+    user.password_hash = hash_password(password)
+    user.must_change_password = temporary
+    user.password_changed_at = utcnow()
+    user.failed_logins = 0
+    user.locked_until = None
 
 
 # A hash that is verified when the user name does not exist, so a missing account costs the same time as a wrong

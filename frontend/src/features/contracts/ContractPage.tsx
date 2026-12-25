@@ -10,7 +10,7 @@ import { contract1cExportUrl } from "../../api/commerce";
 import { getContract } from "../../api/reports";
 import type { ContractDetail, InstallmentRow, PaymentRow } from "../../api/types";
 import { useSession, useT } from "../../app/session";
-import { dateTime, shortDate, toNumber } from "../../lib/format";
+import { dateTime, daysSince, daysWord, shortDate, toNumber } from "../../lib/format";
 import { positiveInt } from "../../lib/params";
 import { toApiError, useResource } from "../../lib/useResource";
 import {
@@ -99,7 +99,9 @@ function ContractView({ id }: { id: number }) {
       {canTakePayment(c) && (
         <Button variant="primary" onClick={() => setDialog({ kind: "pay" })}>{t("Принять оплату", "Take a payment")}</Button>
       )}
-      <a className={buttonClass("secondary")} href={contract1cExportUrl(c.id)} download>
+      <a className={buttonClass("secondary")} href={contract1cExportUrl(c.id)} download
+        // the browser downloads on its own; read the contract again once the server has noted the export
+        onClick={() => window.setTimeout(contract.reload, 1500)}>
         <IconDownload />
         {t("Выгрузка в 1С", "Export to 1C")}
       </a>
@@ -125,6 +127,7 @@ function ContractView({ id }: { id: number }) {
           [
             `${t("создан", "created")} ${shortDate(c.created_at, lang)}`,
             c.signed_at ? `${t("подписан", "signed")} ${shortDate(c.signed_at, lang)}` : t("не подписан", "not signed"),
+            c.exported_1c_at ? `${t("выгружен в 1С", "sent to 1C")} ${dateTime(c.exported_1c_at, lang)}` : t("в 1С не выгружался", "not sent to 1C yet"),
           ].join(" · ")
         }
         actions={actions || undefined}
@@ -169,7 +172,8 @@ function ContractBody({ c, onRefund }: { c: ContractDetail; onRefund?: (p: Payme
       header: t("Статус", "Status"),
       cell: (i) => {
         const l = installmentLabel(i);
-        return <StatusPill tone={l.tone}>{t(l.ru, l.en)}</StatusPill>;
+        const late = i.overdue ? daysSince(i.due_date) : null;
+        return <StatusPill tone={l.tone}>{t(l.ru, l.en)}{late ? ` ${daysWord(late, lang)}` : ""}</StatusPill>;
       },
     },
     { id: "amount", header: t("Сумма", "Amount"), align: "end", cell: (i) => <Money value={i.amount_kzt} /> },
