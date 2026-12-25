@@ -1,6 +1,6 @@
 /** Refunds and contract share links (routers/billing.py). */
 import { get, post, type CallOptions } from "./client";
-import type { Refund, RefundIn, ShareLink } from "./types";
+import type { Refund, RefundIn, SharedContract, ShareLink } from "./types";
 
 export function listRefunds(paymentId: number, opts?: CallOptions): Promise<Refund[]> {
   return get<Refund[]>(`/api/payments/${paymentId}/refunds`, undefined, opts);
@@ -14,4 +14,9 @@ export function createRefund(paymentId: number, body: RefundIn): Promise<Refund>
 /** POST /api/contracts/{id}/share (AM): a signed public link for the client. */
 export function shareContract(contractId: number): Promise<ShareLink> {
   return post<ShareLink>(`/api/contracts/${contractId}/share`);
+}
+
+/** GET /api/public/contracts/{id} (no session): `query` is the signed part of the link. */
+export function getSharedContract(contractId: number, query: { sig: string; exp: string | null }, opts?: CallOptions): Promise<SharedContract> {
+  return get<SharedContract>(`/api/public/contracts/${contractId}`, query, opts);
 }

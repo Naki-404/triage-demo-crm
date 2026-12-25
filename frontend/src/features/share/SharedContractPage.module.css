@@ -1,0 +1,125 @@
+/* One sheet of paper for a person who has never seen the CRM: no side panel, reads on a phone, prints. */
+.page {
+  min-height: 100vh;
+  padding: 0 var(--q-5) var(--q-12);
+  background: var(--q-bg);
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--q-4);
+  max-width: 640px;
+  margin: 0 auto;
+  padding: var(--q-5) 0;
+}
+
+.school {
+  color: var(--q-ink-2);
+}
+
+.prefs {
+  display: flex;
+  align-items: center;
+  gap: var(--q-2);
+}
+
+.sheet {
+  max-width: 640px;
+  margin: 0 auto;
+  padding-top: var(--q-6);
+}
+
+.title {
+  margin: 0 0 var(--q-3);
+  font-family: var(--q-font-display);
+  font-size: var(--q-text-2xl);
+  font-weight: 400;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.text {
+  margin: 0 0 var(--q-5);
+  line-height: 1.5;
+  color: var(--q-ink-2);
+}
+
+.parties {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--q-1) var(--q-4);
+  margin: 0 0 var(--q-8);
+}
+
+.quiet {
+  color: var(--q-ink-3);
+}
+
+.late {
+  color: var(--q-danger);
+}
+
+.due {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-1);
+  padding-bottom: var(--q-5);
+}
+
+.due p {
+  margin: 0;
+}
+
+.dueLabel {
+  color: var(--q-ink-2);
+}
+
+.dueAmount {
+  font-size: var(--q-text-2xl);
+  line-height: 1.2;
+}
+
+.sums {
+  margin: 0 0 var(--q-10);
+  border-top: var(--q-double-rule);
+}
+
+.sums div,
+.courses li {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--q-4);
+  padding: var(--q-2) 0;
+  border-bottom: 1px solid var(--q-line);
+}
+
+.sums dt {
+  color: var(--q-ink-2);
+}
+
+.sums dd {
+  margin: 0;
+}
+
+.courses {
+  margin: calc(-1 * var(--q-4)) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.foot {
+  margin: var(--q-10) 0 0;
+  font-size: var(--q-text-sm);
+  line-height: 1.5;
+  color: var(--q-ink-3);
+}
+
+@media print {
+  .prefs {
+    display: none;
+  }
+}

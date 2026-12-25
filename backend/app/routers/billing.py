@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import time
 from collections import defaultdict
+from datetime import datetime, timezone
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
@@ -114,7 +115,8 @@ def create_share_link(contract_id: int, db: Session = Depends(get_db), user: Use
     if settings.strict_rules:
         expires = int(time.time()) + settings.SHARE_LINK_DAYS * 86400
         query = f"exp={expires}&sig={strict_share_signature(contract, expires)}"
-    url = f"{settings.BASE_URL.rstrip('/')}/api/public/contracts/{contract.id}?{query}"
+    # the page reads the signature from the fragment, so it stays out of access logs of the page and of Referer
+    url = f"{settings.BASE_URL.rstrip('/')}/share/{contract.id}#{query}"
     audit.record(db, user, "contract.shared", f"contract={contract.number}")
     return {"url": url}
 
@@ -127,7 +129,7 @@ def public_contract(
     exp: int | None = Query(default=None),
     db: Session = Depends(get_db),
 ):
-    """What the client sees when opening the link from the manager: the contract and its payment schedule."""
+    """Data of the client's page (/share/{id}): the contract and its payment schedule."""
     ip = _client_ip(request)
     now = time.monotonic()
     recent = [t for t in _public_failures[ip] if now - t < PUBLIC_WINDOW_S]
@@ -144,12 +146,16 @@ def public_contract(
     courses = (db.query(Course.title, Enrollment.price_kzt).join(Enrollment, Enrollment.course_id == Course.id)
                .filter(Enrollment.contract_id == contract.id).all())
     schedule = db.query(Installment).filter(Installment.contract_id == contract.id).order_by(Installment.seq).all()
+    contact = {} if settings.strict_rules or client is None else {"phone": client.phone, "email": client.email}
     return {
         "number": contract.number,
         "status": contract.status.value,
+        "signed_at": contract.signed_at.isoformat() if contract.signed_at else None,
+        "expires_at": datetime.fromtimestamp(exp, timezone.utc).isoformat() if settings.strict_rules and exp else None,
         "total_kzt": str(contract.total_kzt),
+        "discount_pct": contract.discount_pct,
         "paid_kzt": str(payment_service.net_paid(db, contract.id)),
-        "client": {"name": client.name, "phone": client.phone, "email": client.email} if client else None,
+        "client": {"name": client.name, **contact} if client else None,
         "courses": [{"title": t, "price_kzt": str(p)} for t, p in courses],
         "schedule": [{"seq": i.seq, "due_date": i.due_date.isoformat(), "amount_kzt": str(i.amount_kzt), "status": i.status.value}
                      for i in schedule],
