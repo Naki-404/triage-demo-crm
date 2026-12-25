@@ -1,5 +1,6 @@
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BASE_DIR = Path(__file__).resolve().parents[2]
@@ -16,6 +17,12 @@ class Settings(BaseSettings):
     SECRET_KEY: str = "change-me"
     COOKIE_SECURE: bool = False
     SESSION_EXPIRE_HOURS: int = 24
+    # "Keep me signed in" on the login screen
+    SESSION_REMEMBER_DAYS: int = 30
+    # One-time links to set a password (invitation, reset)
+    ACCOUNT_LINK_HOURS: int = 72
+    # Contract link for a client (strict_rules only)
+    SHARE_LINK_DAYS: int = 30
     CORS_ORIGINS: str = "http://localhost:5174,http://127.0.0.1:5174"
     BASE_URL: str = "http://localhost:9000"
     APP_VERSION: str = "0.2.0"
@@ -44,8 +51,22 @@ class Settings(BaseSettings):
     PAYMENT_WEBHOOK_SECRET: str = "bilim-demo-hmac-secret"
     PAYMENT_WEBHOOK_MAX_AGE_SECONDS: int = 300
     EXPORT_DIR: str = "exports"
+    # Client documents (scans) live here, outside the web root; names on disk are random
+    UPLOAD_DIR: str = "uploads"
+    MAX_UPLOAD_BYTES: int = 5 * 1024 * 1024
     # Built frontend served by the API itself (Docker image); empty in development
     STATIC_DIR: str = ""
+    # Results of the Deep Learning notebooks (artifacts/*.json); empty: "Deep Learning/artifacts" next to backend/
+    DL_ARTIFACT_DIR: str = ""
+    # The same for assignment 2; empty: "Deep Learning/assignment2/artifacts"
+    DL2_ARTIFACT_DIR: str = ""
+
+    # Security / ML: anomaly scoring of the CRM's own requests (app/ml). The model path is read from settings
+    # only; empty means the bundled stub model, a relative path is resolved against the app/ml package.
+    ML_MODEL_PATH: str = ""
+    ML_TIMEOUT_MS: int = Field(default=250, ge=1, le=60_000)
+    ML_MAX_CONCURRENCY: int = Field(default=2, ge=1, le=64)
+    ML_BUFFER_SIZE: int = Field(default=1000, ge=1, le=100_000)
 
     # Stand switches — ignored unless CRM_MODE=experiment
     FAULT_IIN_SECOND_WEIGHTS: bool = False
@@ -95,6 +116,12 @@ class Settings(BaseSettings):
     @property
     def is_production(self) -> bool:
         return (self.ENVIRONMENT or "").strip().lower() in ("production", "prod")
+
+    @property
+    def strict_rules(self) -> bool:
+        """A server on the internet gets the strict variant of rules that are looser on the lab stand:
+        signed and expiring contract links, a sort whitelist, checked file types, refund totals."""
+        return self.is_production
 
     @property
     def is_local(self) -> bool:

@@ -1,0 +1,57 @@
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 var(--q-2);
+  border: 1px solid var(--q-line);
+  border-radius: var(--q-r-sm);
+  font-size: var(--q-text-xs);
+  color: var(--q-ink-2);
+  white-space: nowrap;
+}
+
+/* the marker shape differs by tone, so it reads without colour too */
+.mark {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+.neutral .mark {
+  background: transparent;
+  border: 1px solid var(--q-ink-3);
+}
+
+.ok {
+  color: var(--q-ok);
+}
+
+.warn {
+  color: var(--q-warn);
+}
+
+.warn .mark {
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+
+.danger {
+  color: var(--q-danger);
+  border-color: color-mix(in srgb, var(--q-danger) 30%, transparent);
+}
+
+.danger .mark {
+  border-radius: 0;
+}
+
+.info {
+  color: var(--q-kok);
+}
+
+.money {
+  color: var(--q-gold);
+  border-color: color-mix(in srgb, var(--q-gold) 30%, transparent);
+}

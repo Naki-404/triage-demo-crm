@@ -2,16 +2,20 @@ import logging
 from pathlib import Path
 
 import sentry_sdk
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from sentry_sdk.integrations.fastapi import FastApiIntegration
 from sentry_sdk.integrations.starlette import StarletteIntegration
+from sentry_sdk.scrubber import DEFAULT_DENYLIST, EventScrubber
 
 from .config import production_problems, settings
 from .errors import install_error_handlers
 from .logging_ecs import RequestContextMiddleware
-from .routers import auth, commerce, customers, notes, reports, stand
+from .ml.middleware import RequestFeatureMiddleware
+from .ml.runtime import MlRuntime
+from .routers import audit, auth, billing, commerce, customers, deep_learning, documents, leads, notes, reports, security_ml, stand, tasks, users
 from .schemas import HealthOut
+from .security import OriginCheckMiddleware, SecurityHeadersMiddleware
 
 logger = logging.getLogger("crm")
 
@@ -27,6 +31,8 @@ def _init_sentry() -> None:
         release=f"qazaq-crm@{settings.APP_VERSION}",
         send_default_pii=send_pii,
         traces_sample_rate=0,
+        # the SDK matches whole field names and does not know these two
+        event_scrubber=EventScrubber(denylist=[*DEFAULT_DENYLIST, "new_password", "current_password"], recursive=True),
         integrations=[
             StarletteIntegration(transaction_style="endpoint"),
             FastApiIntegration(transaction_style="endpoint"),
@@ -42,7 +48,17 @@ def create_app() -> FastAPI:
         raise RuntimeError("refusing to start in production: " + "; ".join(problems))
     _init_sentry()
 
-    app = FastAPI(title="Qazaq CRM", version=settings.APP_VERSION)
+    # The interactive docs and the schema map the whole API: only outside production
+    docs = not settings.is_production
+    app = FastAPI(
+        title="Qazaq CRM",
+        version=settings.APP_VERSION,
+        docs_url="/docs" if docs else None,
+        redoc_url="/redoc" if docs else None,
+        openapi_url="/openapi.json" if docs else None,
+    )
+    app.add_middleware(OriginCheckMiddleware)
+    app.add_middleware(SecurityHeadersMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,
@@ -51,6 +67,10 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
         expose_headers=["X-Request-ID"],
     )
+    # Request features for the Security / ML buffer; added before RequestContextMiddleware so it runs inside it
+    # (request id known, its events land on the request's ECS line).
+    app.state.ml_runtime = MlRuntime(buffer_size=settings.ML_BUFFER_SIZE)
+    app.add_middleware(RequestFeatureMiddleware, runtime=app.state.ml_runtime)
     app.add_middleware(RequestContextMiddleware)
     install_error_handlers(app)
 
@@ -82,6 +102,14 @@ def create_app() -> FastAPI:
     app.include_router(commerce.router)
     app.include_router(reports.router)
     app.include_router(stand.router)
+    app.include_router(users.router)
+    app.include_router(leads.router)
+    app.include_router(tasks.router)
+    app.include_router(documents.router)
+    app.include_router(audit.router)
+    app.include_router(billing.router)
+    app.include_router(deep_learning.router)
+    app.include_router(security_ml.router)
     _mount_frontend(app)
     return app
 
@@ -99,6 +127,9 @@ def _mount_frontend(app: FastAPI) -> None:
 
     @app.get("/{path:path}", include_in_schema=False)
     def spa(path: str):
+        # Unknown API routes and dotfiles are not pages: a 404, not the SPA shell with 200
+        if path == "api" or path.startswith("api/") or any(part.startswith(".") for part in path.split("/")):
+            raise HTTPException(status_code=404, detail="Not found")
         candidate = (static_dir / path).resolve()
         if path and candidate.is_file() and static_dir.resolve() in candidate.parents:
             return FileResponse(candidate)

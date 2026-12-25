@@ -1,0 +1,11 @@
+.loading {
+  margin: 0;
+  padding: var(--q-6) 0;
+  color: var(--q-ink-3);
+}
+
+.boot {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+}

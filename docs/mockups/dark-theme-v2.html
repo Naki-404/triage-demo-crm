@@ -1,0 +1,551 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Qazaq CRM — макет v2 (тёмная тема)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+/* =====================================================================================================
+   КОНЦЕПЦИЯ V2 — «рабочее пространство»
+   • навигация: узкая иконная панель слева + верхняя строка с поиском (⌘K), без текстового сайдбара
+   • поверхности: тональные слои без рамок, крупные радиусы (18px), кнопки-«таблетки»
+   • шрифты: IBM Plex Sans (текст) + IBM Plex Mono (суммы, id, логи); без засечек
+   • данные: бенто-плитки, кольца и линии вместо таблиц; списки-карточки с аватарами
+   Палитра та же, что утверждена: #212121 / #AEE8FD / hover #103542
+   ===================================================================================================== */
+:root {
+  --bg: #212121;
+  --layer-1: #2a2a2a;          /* плитки */
+  --layer-2: #323232;          /* вложенные блоки внутри плитки */
+  --field: #3a3a3a;            /* поля ввода */
+  --rail: #1b1b1b;            /* иконная панель */
+  --ink: #ececec;
+  --muted: #9d9d9d;
+  --faint: #6f6f6f;
+  --accent: #aee8fd;
+  --accent-ink: #103542;
+  --accent-hover: #103542;
+  --accent-hover-ink: #aee8fd;
+  --accent-soft: rgb(174 232 253 / .12);   /* тональный фон активных элементов */
+  --ring: rgb(255 255 255 / .06);           /* вместо границ */
+  --ok: #6fd39b; --warn: #e6b86a; --danger: #ff8080; --info: #7fc4e8;
+  --r-lg: 18px; --r-md: 12px; --r-sm: 8px;
+  --font: "IBM Plex Sans", system-ui, sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --shadow: 0 12px 36px rgb(0 0 0 / .4);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { font-family: var(--font); background: var(--bg); color: var(--ink); font-size: 14.5px; line-height: 1.45; }
+a { color: var(--accent); text-decoration: none; cursor: pointer; }
+h1, h2, h3, h4, p { margin: 0; }
+.mono { font-family: var(--mono); font-feature-settings: "zero"; }
+.muted { color: var(--muted); } .faint { color: var(--faint); }
+svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+svg.i.sm { width: 16px; height: 16px; }
+
+/* ---------- кнопки (таблетки) ---------- */
+.btn { display: inline-flex; align-items: center; gap: .45rem; border: 0; background: var(--layer-2); color: var(--ink); padding: .52rem 1rem; border-radius: 999px; cursor: pointer; font: inherit; font-weight: 500; font-size: .9rem; transition: background .15s, color .15s; }
+.btn:hover { background: #3f3f3f; }
+.btn.sm { padding: .3rem .75rem; font-size: .82rem; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.btn.primary:hover { background: var(--accent-hover); color: var(--accent-hover-ink); }
+.btn.ghost { background: transparent; color: var(--muted); } .btn.ghost:hover { color: var(--ink); background: var(--layer-2); }
+.btn.danger { color: var(--danger); }
+.icon-btn { width: 38px; height: 38px; border-radius: 50%; border: 0; background: var(--layer-1); color: var(--muted); display: grid; place-items: center; cursor: pointer; position: relative; }
+.icon-btn:hover { color: var(--ink); background: var(--layer-2); }
+.dot { position: absolute; top: 8px; right: 9px; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--layer-1); }
+
+/* ---------- поля ---------- */
+.field { display: flex; flex-direction: column; gap: .3rem; }
+.field > span { font-size: .75rem; color: var(--muted); letter-spacing: .02em; }
+input, select, textarea { font: inherit; color: var(--ink); background: var(--field); border: 0; border-radius: var(--r-md); padding: .6rem .85rem; width: 100%; }
+input::placeholder, textarea::placeholder { color: var(--faint); }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 0; }
+input[type=range] { padding: 0; accent-color: var(--accent); height: 22px; background: transparent; }
+.switch { appearance: none; width: 38px; height: 22px; border-radius: 999px; background: var(--field); position: relative; cursor: pointer; padding: 0; transition: background .15s; flex-shrink: 0; }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--muted); transition: transform .15s, background .15s; }
+.switch:checked { background: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--accent); }
+.switch:checked::after { transform: translateX(16px); background: var(--accent); }
+.check { width: 18px; height: 18px; accent-color: var(--accent); padding: 0; }
+
+/* ---------- плитки, чипы, аватары ---------- */
+.tile { background: var(--layer-1); border-radius: var(--r-lg); padding: 1.15rem 1.25rem; box-shadow: inset 0 0 0 1px var(--ring); }
+.tile.flat { background: var(--layer-2); box-shadow: none; }
+.tile-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .9rem; gap: .6rem; }
+.tile-head h3 { font-size: .8rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+.pill { display: inline-flex; align-items: center; gap: .3rem; padding: .12rem .6rem; border-radius: 999px; font-size: .74rem; font-weight: 500; background: var(--layer-2); color: var(--muted); white-space: nowrap; }
+.pill.ok { background: rgb(111 211 155 / .13); color: var(--ok); } .pill.warn { background: rgb(230 184 106 / .14); color: var(--warn); }
+.pill.danger { background: rgb(255 128 128 / .14); color: var(--danger); } .pill.info { background: rgb(127 196 232 / .14); color: var(--info); }
+.pill.accent { background: var(--accent-soft); color: var(--accent); }
+.seg { display: inline-flex; background: var(--layer-1); border-radius: 999px; padding: 3px; gap: 2px; }
+.seg button { border: 0; background: transparent; color: var(--muted); padding: .35rem .95rem; border-radius: 999px; font: inherit; font-size: .85rem; font-weight: 500; cursor: pointer; }
+.seg button.on { background: var(--accent-soft); color: var(--accent); }
+.av { width: 38px; height: 38px; border-radius: 50%; background: var(--layer-2); display: grid; place-items: center; font-weight: 600; font-size: .8rem; color: var(--accent); flex-shrink: 0; }
+.av.lg { width: 56px; height: 56px; font-size: 1.1rem; } .av.sm { width: 30px; height: 30px; font-size: .7rem; }
+.row { display: flex; align-items: center; gap: .6rem; } .row.wrap { flex-wrap: wrap; } .grow { flex: 1; min-width: 0; }
+.between { justify-content: space-between; } .end { justify-content: flex-end; }
+.stack { display: flex; flex-direction: column; gap: .8rem; }
+.sep { height: 1px; background: var(--ring); margin: .9rem 0; }
+.num-big { font-family: var(--mono); font-weight: 500; letter-spacing: -.02em; }
+.up { color: var(--ok); } .down { color: var(--danger); }
+.bento { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1rem; }
+.s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } .s12 { grid-column: span 12; }
+
+/* ---------- каркас: иконная панель + верхняя строка ---------- */
+.shell { display: grid; grid-template-columns: 68px 1fr; min-height: 100vh; }
+.rail { position: sticky; top: 0; height: 100vh; background: var(--rail); display: flex; flex-direction: column; align-items: center; gap: .35rem; padding: 1rem 0; }
+.logo { width: 40px; height: 40px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; font-weight: 700; font-size: 1.1rem; margin-bottom: 1rem; }
+.rail a { position: relative; width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; color: var(--muted); }
+.rail a:hover { background: var(--layer-1); color: var(--ink); }
+.rail a.on { background: var(--accent-soft); color: var(--accent); }
+.rail a .badge { position: absolute; top: 4px; right: 3px; min-width: 16px; height: 16px; border-radius: 8px; background: var(--danger); color: #1b1b1b; font-size: .65rem; font-weight: 700; display: grid; place-items: center; padding: 0 4px; }
+.rail a::after { content: attr(data-label); position: absolute; left: 54px; top: 50%; transform: translateY(-50%); background: #111; color: var(--ink); padding: .3rem .65rem; border-radius: 8px; font-size: .78rem; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity .12s; z-index: 30; }
+.rail a:hover::after { opacity: 1; }
+.rail .gap { flex: 1; } .rail .sp { height: .6rem; }
+.main { min-width: 0; }
+.topbar { position: sticky; top: 0; z-index: 10; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); display: flex; align-items: center; gap: 1rem; padding: .8rem 1.75rem; }
+.crumb { font-size: .95rem; font-weight: 600; min-width: 130px; }
+.crumb span { color: var(--faint); font-weight: 400; }
+.search { flex: 1; max-width: 520px; margin: 0 auto; display: flex; align-items: center; gap: .6rem; background: var(--layer-1); border-radius: 999px; padding: .5rem 1rem; color: var(--faint); }
+.search kbd { margin-left: auto; font-family: var(--mono); font-size: .72rem; background: var(--layer-2); border-radius: 6px; padding: .1rem .4rem; color: var(--muted); }
+.me { display: flex; align-items: center; gap: .6rem; background: var(--layer-1); border-radius: 999px; padding: 4px 14px 4px 4px; }
+.page { padding: .6rem 1.75rem 3.5rem; max-width: 1360px; }
+.page-title { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin: .4rem 0 1.2rem; flex-wrap: wrap; }
+.page-title h1 { font-size: 1.7rem; font-weight: 600; letter-spacing: -.02em; } .page-title p { color: var(--muted); margin-top: .15rem; }
+
+/* ---------- вход: две колонки ---------- */
+.login { min-height: 100vh; display: grid; grid-template-columns: 1.05fr 1fr; }
+.login-art { background: var(--rail); padding: 3rem; display: flex; flex-direction: column; justify-content: space-between; position: relative; overflow: hidden; }
+.login-art h2 { font-size: 2.3rem; font-weight: 600; line-height: 1.15; letter-spacing: -.03em; max-width: 440px; }
+.login-art h2 em { font-style: normal; color: var(--accent); }
+.login-art svg.bg { position: absolute; right: -60px; bottom: -40px; width: 480px; opacity: .9; }
+.login-form { display: grid; place-items: center; padding: 2rem; position: relative; }
+.login-form form { width: min(360px, 100%); display: flex; flex-direction: column; gap: 1rem; }
+.login-form .corner { position: absolute; top: 1.25rem; right: 1.25rem; }
+
+/* ---------- графики ---------- */
+.legend { display: flex; gap: 1rem; font-size: .78rem; color: var(--muted); }
+.hbar { display: grid; grid-template-columns: 112px 1fr 34px; align-items: center; gap: .7rem; font-size: .85rem; margin-bottom: .55rem; }
+.hbar .track { height: 10px; background: var(--layer-2); border-radius: 999px; overflow: hidden; } .hbar .track i { display: block; height: 100%; background: var(--accent); border-radius: 999px; }
+.feed { position: relative; padding-left: 1.3rem; display: flex; flex-direction: column; gap: .95rem; }
+.feed::before { content: ""; position: absolute; left: 5px; top: 6px; bottom: 6px; width: 1px; background: var(--ring); }
+.feed li { list-style: none; position: relative; font-size: .86rem; }
+.feed li::before { content: ""; position: absolute; left: -1.3rem; top: 5px; width: 11px; height: 11px; border-radius: 50%; background: var(--layer-1); box-shadow: 0 0 0 2px var(--accent); }
+.feed li.w::before { box-shadow: 0 0 0 2px var(--warn); } .feed li.d::before { box-shadow: 0 0 0 2px var(--danger); } .feed li.o::before { box-shadow: 0 0 0 2px var(--ok); }
+.feed ul { margin: 0; padding: 0; }
+
+/* ---------- мастер-деталь (клиенты) ---------- */
+.split { display: grid; grid-template-columns: 380px 1fr; gap: 1rem; align-items: start; }
+.item { display: flex; align-items: center; gap: .8rem; padding: .7rem .8rem; border-radius: var(--r-md); cursor: pointer; }
+.item:hover { background: var(--layer-2); } .item.on { background: var(--accent-soft); }
+.item .t { font-weight: 500; } .item .s { font-size: .8rem; color: var(--muted); }
+.kv { display: grid; grid-template-columns: repeat(3, 1fr); gap: .8rem; }
+.kv div { background: var(--layer-2); border-radius: var(--r-md); padding: .75rem .9rem; } .kv small { display: block; color: var(--muted); font-size: .72rem; margin-bottom: .15rem; }
+.file { display: flex; align-items: center; gap: .8rem; background: var(--layer-2); border-radius: var(--r-md); padding: .7rem .85rem; }
+.file .ic { width: 38px; height: 38px; border-radius: 10px; background: var(--accent-soft); color: var(--accent); display: grid; place-items: center; font-size: .66rem; font-weight: 700; font-family: var(--mono); }
+.drop { border-radius: var(--r-md); background: repeating-linear-gradient(135deg, transparent 0 10px, rgb(255 255 255 / .02) 10px 20px); box-shadow: inset 0 0 0 1.5px var(--ring); padding: 1.2rem; text-align: center; color: var(--muted); font-size: .88rem; }
+
+/* ---------- финансы ---------- */
+.ring { --p: 50; width: 46px; height: 46px; border-radius: 50%; background: conic-gradient(var(--ok) calc(var(--p) * 1%), var(--layer-2) 0); display: grid; place-items: center; flex-shrink: 0; }
+.ring::after { content: attr(data-t); width: 36px; height: 36px; border-radius: 50%; background: var(--layer-1); display: grid; place-items: center; font-size: .66rem; font-family: var(--mono); }
+.steps { display: flex; flex-direction: column; }
+.step { display: grid; grid-template-columns: 26px 1fr auto; gap: .7rem; align-items: start; padding-bottom: 1.05rem; position: relative; }
+.step:not(:last-child)::before { content: ""; position: absolute; left: 12px; top: 26px; bottom: 0; width: 1px; background: var(--ring); }
+.step .n { width: 26px; height: 26px; border-radius: 50%; background: var(--layer-2); display: grid; place-items: center; font-size: .72rem; font-family: var(--mono); }
+.step.ok .n { background: rgb(111 211 155 / .18); color: var(--ok); } .step.bad .n { background: rgb(255 128 128 / .18); color: var(--danger); }
+
+/* ---------- воронка лидов ---------- */
+.strip { display: flex; gap: 4px; margin-bottom: 1rem; height: 46px; }
+.strip div { border-radius: var(--r-sm); display: flex; align-items: center; justify-content: space-between; padding: 0 .8rem; font-size: .78rem; background: var(--layer-1); box-shadow: inset 0 0 0 1px var(--ring); min-width: 0; }
+.strip div b { font-family: var(--mono); font-weight: 500; }
+.lanes { display: grid; grid-template-columns: repeat(5, minmax(220px, 1fr)); gap: .8rem; overflow-x: auto; padding-bottom: .4rem; }
+.lane { background: var(--rail); border-radius: var(--r-lg); padding: .75rem; display: flex; flex-direction: column; gap: .6rem; min-height: 340px; }
+.lane h4 { display: flex; align-items: center; gap: .5rem; font-size: .8rem; font-weight: 600; padding: .1rem .3rem; }
+.lane h4 i { width: 8px; height: 8px; border-radius: 50%; } .lane h4 small { margin-left: auto; color: var(--faint); font-family: var(--mono); font-weight: 400; }
+.lead { background: var(--layer-1); border-radius: var(--r-md); padding: .8rem; display: flex; flex-direction: column; gap: .55rem; cursor: grab; box-shadow: inset 0 0 0 1px var(--ring); }
+.lead:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+.lead .meta { display: flex; justify-content: space-between; align-items: center; font-size: .76rem; color: var(--muted); }
+
+/* ---------- задачи ---------- */
+.day { font-size: .75rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); margin: 1rem .3rem .5rem; display: flex; gap: .5rem; align-items: center; }
+.day.red { color: var(--danger); } .day b { font-family: var(--mono); font-weight: 400; color: var(--faint); }
+.todo { display: flex; align-items: center; gap: .8rem; padding: .7rem .8rem; border-radius: var(--r-md); background: var(--layer-1); margin-bottom: .45rem; box-shadow: inset 0 0 0 1px var(--ring); cursor: pointer; }
+.todo.sel { box-shadow: inset 0 0 0 1.5px var(--accent); } .todo.done .t { text-decoration: line-through; color: var(--faint); }
+.bubble { background: var(--layer-2); border-radius: 4px 16px 16px 16px; padding: .6rem .85rem; font-size: .88rem; max-width: 88%; }
+.bubble.me { background: var(--accent-soft); border-radius: 16px 4px 16px 16px; align-self: flex-end; }
+
+/* ---------- пользователи ---------- */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 1rem; }
+.person { display: flex; flex-direction: column; gap: .9rem; }
+.person .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; text-align: center; }
+.person .stats div { background: var(--layer-2); border-radius: var(--r-md); padding: .5rem .2rem; } .person .stats b { display: block; font-family: var(--mono); font-weight: 500; } .person .stats small { color: var(--muted); font-size: .7rem; }
+.sheet { background: var(--layer-1); border-radius: var(--r-lg); box-shadow: var(--shadow), inset 0 0 0 1px var(--ring); padding: 1.3rem; display: flex; flex-direction: column; gap: .9rem; }
+
+/* ---------- журнал ---------- */
+.ev { display: grid; grid-template-columns: 38px 1fr auto; gap: .85rem; padding: .75rem .3rem; border-bottom: 1px solid var(--ring); align-items: start; }
+.ev:last-child { border-bottom: 0; } .ev .ic { width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center; background: var(--layer-2); color: var(--muted); }
+.ev .ic.ok { color: var(--ok); } .ev .ic.warn { color: var(--warn); } .ev .ic.danger { color: var(--danger); } .ev .ic.info { color: var(--info); }
+.ev code { font-family: var(--mono); font-size: .8rem; color: var(--muted); background: var(--layer-2); border-radius: 6px; padding: .05rem .4rem; }
+mark { background: rgb(174 232 253 / .25); color: var(--ink); border-radius: 4px; padding: 0 2px; }
+.nav-list { display: flex; flex-direction: column; gap: 2px; }
+.nav-list a { display: flex; align-items: center; justify-content: space-between; padding: .5rem .75rem; border-radius: var(--r-md); color: var(--muted); }
+.nav-list a:hover { background: var(--layer-2); color: var(--ink); } .nav-list a.on { background: var(--accent-soft); color: var(--accent); }
+
+/* ---------- стенд: консоль ---------- */
+.console { display: grid; grid-template-columns: 300px 1fr 400px; gap: 1rem; align-items: start; }
+.scn { display: flex; flex-direction: column; gap: 2px; }
+.scn button { display: flex; justify-content: space-between; align-items: center; gap: .5rem; text-align: left; border: 0; background: transparent; color: var(--ink); padding: .6rem .75rem; border-radius: var(--r-md); font: inherit; font-size: .88rem; cursor: pointer; }
+.scn button:hover { background: var(--layer-2); } .scn button.on { background: var(--accent-soft); color: var(--accent); }
+.scn .grp { font-size: .7rem; text-transform: uppercase; letter-spacing: .1em; color: var(--faint); margin: .8rem .75rem .25rem; }
+.term { background: #161616; border-radius: var(--r-lg); box-shadow: inset 0 0 0 1px var(--ring); display: flex; flex-direction: column; min-height: 440px; }
+.term-bar { display: flex; align-items: center; gap: .5rem; padding: .7rem 1rem; border-bottom: 1px solid var(--ring); font-size: .78rem; color: var(--muted); }
+.term-bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--layer-2); } .term-bar i:first-child { background: var(--ok); }
+.term-body { padding: .9rem 1rem; font-family: var(--mono); font-size: .76rem; line-height: 1.7; overflow: auto; max-height: 430px; flex: 1; }
+.ln { white-space: nowrap; } .ln .t { color: var(--faint); } .ln.info .l { color: var(--info); } .ln.warn .l { color: var(--warn); } .ln.error .l { color: var(--danger); } .ln .m { color: var(--ink); opacity: .85; }
+.timeline { display: flex; align-items: center; gap: .4rem; margin-top: .8rem; }
+.timeline .node { flex: 1; background: var(--layer-2); border-radius: var(--r-md); padding: .55rem .7rem; font-size: .8rem; position: relative; } .timeline .node small { display: block; color: var(--faint); font-family: var(--mono); font-size: .68rem; }
+.timeline .arrow { color: var(--faint); }
+
+/* ---------- токены ---------- */
+.sw { display: flex; flex-direction: column; gap: .4rem; font-size: .78rem; } .sw i { display: block; height: 56px; border-radius: var(--r-md); box-shadow: inset 0 0 0 1px var(--ring); } .sw b { font-weight: 500; } .sw span { color: var(--muted); font-family: var(--mono); }
+
+[hidden] { display: none !important; }
+#switcher { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 60; background: rgb(17 17 17 / .92); backdrop-filter: blur(8px); border-radius: 999px; padding: 6px; box-shadow: var(--shadow); display: flex; gap: 2px; flex-wrap: wrap; max-width: 96vw; justify-content: center; }
+#switcher button { border: 0; background: transparent; color: var(--muted); font: inherit; font-size: .76rem; padding: .3rem .7rem; border-radius: 999px; cursor: pointer; }
+#switcher button.on { background: var(--accent); color: var(--accent-ink); font-weight: 600; } #switcher button:hover:not(.on) { color: var(--ink); }
+@media (max-width: 1100px) { .bento > * { grid-column: span 12 !important; } .split, .console { grid-template-columns: 1fr; } .login { grid-template-columns: 1fr; } .login-art { display: none; } }
+</style>
+</head>
+<body>
+
+<!-- иконки -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8M5 10v10h14V10"/></symbol>
+  <symbol id="i-funnel" viewBox="0 0 24 24"><path d="M3 4h18l-7 9v6l-4 2v-8z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2 20c0-3.5 3-5.5 7-5.5s7 2 7 5.5M16 4.5a3.5 3.5 0 010 7M18 14.8c2.2.7 4 2.2 4 5.2"/></symbol>
+  <symbol id="i-file" viewBox="0 0 24 24"><path d="M6 3h9l5 5v13H6zM15 3v5h5M9 13h7M9 17h7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M3 7h18v12H3zM3 7l3-4h12l3 4M16 13h2"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM8 7h7"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 10l3 2-3 2M12 15h5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0112 0v5l2 2H4zM10 21h4"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></symbol>
+  <symbol id="i-refund" viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8H7M7 4L4 7l3 3"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3l10 18H2zM12 10v5M12 18h.01"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z"/></symbol>
+</defs></svg>
+
+<!-- ======================================================================= ВХОД -->
+<section id="login" class="screen" hidden>
+  <div class="login">
+    <div class="login-art">
+      <div class="row"><div class="logo" style="margin:0">Q</div><strong style="font-size:1.1rem">Qazaq CRM</strong></div>
+      <div><h2>Продажи, договоры и оплаты — <em>в одном рабочем окне</em></h2><p class="muted" style="margin-top:1rem;max-width:380px">Bilim Academy · отдел продаж. Лиды, клиенты, рассрочка и контроль платежей без переключения между системами.</p></div>
+      <svg class="bg" viewBox="0 0 480 360" fill="none" stroke="#aee8fd" stroke-opacity=".16"><circle cx="300" cy="220" r="60"/><circle cx="300" cy="220" r="110"/><circle cx="300" cy="220" r="160"/><circle cx="300" cy="220" r="210"/><path d="M0 300h480M0 240h480" stroke-opacity=".07"/></svg>
+    </div>
+    <div class="login-form">
+      <button class="btn sm ghost corner"><svg class="i sm"><use href="#i-sun"/></svg>Светлая тема</button>
+      <form onsubmit="return false">
+        <div><h1 style="font-size:1.5rem;font-weight:600;letter-spacing:-.02em">С возвращением</h1><p class="muted" style="margin-top:.25rem">Войдите, чтобы продолжить работу</p></div>
+        <label class="field"><span>Логин</span><input value="manager" /></label>
+        <label class="field"><span>Пароль</span><input type="password" value="password" /></label>
+        <button class="btn primary" style="justify-content:center;padding:.8rem">Войти</button>
+        <p class="faint" style="font-size:.78rem;text-align:center">Забыли пароль? Обратитесь к администратору</p>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- ======================================================================= ПРИЛОЖЕНИЕ -->
+<div id="app" class="shell" hidden>
+  <nav class="rail">
+    <div class="logo">Q</div>
+    <a data-go="dashboard" data-label="Обзор"><svg class="i"><use href="#i-home"/></svg></a>
+    <a data-go="leads" data-label="Лиды"><svg class="i"><use href="#i-funnel"/></svg><span class="badge">38</span></a>
+    <a data-go="clients" data-label="Клиенты"><svg class="i"><use href="#i-user"/></svg></a>
+    <a data-go="finance" data-label="Договоры и оплаты"><svg class="i"><use href="#i-wallet"/></svg></a>
+    <a data-go="tasks" data-label="Задачи"><svg class="i"><use href="#i-check"/></svg><span class="badge">3</span></a>
+    <div class="sp"></div>
+    <a data-go="users" data-label="Пользователи"><svg class="i"><use href="#i-users"/></svg></a>
+    <a data-go="audit" data-label="Журнал действий"><svg class="i"><use href="#i-list"/></svg></a>
+    <a data-go="stand" data-label="Стенд"><svg class="i"><use href="#i-term"/></svg></a>
+    <div class="gap"></div>
+    <a data-go="tokens" data-label="Дизайн-токены"><svg class="i"><use href="#i-book"/></svg></a>
+  </nav>
+  <div class="main">
+    <header class="topbar">
+      <div class="crumb"><span>Bilim Academy /</span> <b id="crumb">Обзор</b></div>
+      <div class="search"><svg class="i sm"><use href="#i-search"/></svg>Найти клиента, договор, лид…<kbd>Ctrl K</kbd></div>
+      <button class="icon-btn" title="Уведомления"><svg class="i"><use href="#i-bell"/></svg><span class="dot"></span></button>
+      <button class="icon-btn" title="Светлая тема"><svg class="i"><use href="#i-sun"/></svg></button>
+      <a class="me" data-go="profile"><span class="av sm">AD</span><span style="color:var(--ink);font-size:.86rem">admin</span></a>
+    </header>
+    <main class="page">
+
+<!-- ------------------------------------------------------------ ОБЗОР -->
+<section id="dashboard" class="screen" data-title="Обзор" hidden>
+  <div class="page-title"><div><h1>Добрый вечер, admin</h1><p>Понедельник, 23 ноября · 3 задачи требуют внимания</p></div>
+    <div class="row"><button class="btn"><svg class="i sm"><use href="#i-plus"/></svg>Лид</button><button class="btn primary"><svg class="i sm"><use href="#i-plus"/></svg>Договор</button></div></div>
+  <div class="bento">
+    <div class="tile s7">
+      <div class="tile-head"><h3>Выручка</h3><div class="seg"><button>3 мес</button><button class="on">6 мес</button><button>Год</button></div></div>
+      <div class="row" style="align-items:flex-end;gap:1rem"><div class="num-big" style="font-size:2.4rem">816 167 ₸</div><span class="pill danger" style="margin-bottom:.5rem">▼ 54% к октябрю</span></div>
+      <svg viewBox="0 0 600 190" style="width:100%;margin-top:.8rem" aria-label="Выручка по месяцам">
+        <g stroke="#fff" stroke-opacity=".06"><path d="M0 40h600M0 90h600M0 140h600"/></g>
+        <path d="M20 41 L132 37 L244 31 L356 35 L468 82 L580 135 L580 170 L20 170Z" fill="#aee8fd" fill-opacity=".12"/>
+        <path d="M20 41 L132 37 L244 31 L356 35 L468 82 L580 135" fill="none" stroke="#aee8fd" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+        <g fill="#2a2a2a" stroke="#aee8fd" stroke-width="2.5"><circle cx="20" cy="41" r="4"/><circle cx="132" cy="37" r="4"/><circle cx="244" cy="31" r="4"/><circle cx="356" cy="35" r="4"/><circle cx="468" cy="82" r="4"/><circle cx="580" cy="135" r="5" fill="#aee8fd"/></g>
+        <g fill="#9d9d9d" font-size="11" font-family="IBM Plex Mono" text-anchor="middle"><text x="20" y="186">июн</text><text x="132" y="186">июл</text><text x="244" y="186">авг</text><text x="356" y="186">сен</text><text x="468" y="186">окт</text><text x="570" y="186">ноя</text></g>
+      </svg>
+    </div>
+    <div class="tile s5">
+      <div class="tile-head"><h3>План на ноябрь</h3><span class="pill accent">осталось 7 дней</span></div>
+      <div class="row" style="gap:1.4rem"><svg viewBox="0 0 120 120" width="132" height="132"><circle cx="60" cy="60" r="52" fill="none" stroke="#323232" stroke-width="12"/><circle cx="60" cy="60" r="52" fill="none" stroke="#aee8fd" stroke-width="12" stroke-linecap="round" stroke-dasharray="222 105" transform="rotate(-90 60 60)"/><text x="60" y="66" text-anchor="middle" fill="#ececec" font-size="24" font-family="IBM Plex Mono" font-weight="500">68%</text></svg>
+        <div class="stack" style="gap:.55rem;flex:1"><div class="between row"><span class="muted">Факт</span><span class="mono">816 167 ₸</span></div><div class="between row"><span class="muted">План</span><span class="mono">1 200 000 ₸</span></div><div class="between row"><span class="muted">Нужно в день</span><span class="mono up">54 800 ₸</span></div><div class="sep" style="margin:.3rem 0"></div><div class="between row"><span class="muted">Просрочено</span><span class="mono down">834 667 ₸</span></div></div></div>
+    </div>
+    <div class="tile s3"><div class="muted" style="font-size:.8rem">Клиенты</div><div class="num-big" style="font-size:1.9rem;margin:.3rem 0">330</div><span class="pill ok">+29 за 30 дней</span></div>
+    <div class="tile s3"><div class="muted" style="font-size:.8rem">Активные договоры</div><div class="num-big" style="font-size:1.9rem;margin:.3rem 0">108</div><span class="pill">25 черновиков</span></div>
+    <div class="tile s3"><div class="muted" style="font-size:.8rem">Новые лиды</div><div class="num-big" style="font-size:1.9rem;margin:.3rem 0">14</div><span class="pill info">конверсия 31%</span></div>
+    <div class="tile s3"><div class="muted" style="font-size:.8rem">Платежи в просрочке</div><div class="num-big" style="font-size:1.9rem;margin:.3rem 0">24</div><span class="pill warn">к контролю</span></div>
+    <div class="tile s4"><div class="tile-head"><h3>Воронка</h3><a data-go="leads" style="font-size:.8rem">Открыть →</a></div>
+      <div class="hbar"><span>Новые</span><div class="track"><i style="width:100%"></i></div><b class="mono">14</b></div><div class="hbar"><span>В работе</span><div class="track"><i style="width:78%"></i></div><b class="mono">11</b></div><div class="hbar"><span>Пробное</span><div class="track"><i style="width:43%"></i></div><b class="mono">6</b></div><div class="hbar"><span>Предложение</span><div class="track"><i style="width:29%"></i></div><b class="mono">4</b></div><div class="hbar" style="margin:0"><span>Успешно</span><div class="track"><i style="width:21%"></i></div><b class="mono">3</b></div></div>
+    <div class="tile s4"><div class="tile-head"><h3>Активность</h3></div>
+      <ul class="feed" style="padding-left:1.3rem"><li class="o"><b>Данияр Ибраев</b> оплатил 9 500 ₸<div class="faint" style="font-size:.75rem">16:08 · BA-2026-0066</div></li><li class="w"><b>aliya</b> оформила возврат 4 000 ₸<div class="faint" style="font-size:.75rem">18:12</div></li><li class="d">5 неудачных входов с 203.0.113.40<div class="faint" style="font-size:.75rem">17:55</div></li><li><b>manager</b> загрузил документ<div class="faint" style="font-size:.75rem">17:10 · passport.pdf</div></li></ul></div>
+    <div class="tile s4"><div class="tile-head"><h3>Мои задачи сегодня</h3><a data-go="tasks" style="font-size:.8rem">Все →</a></div>
+      <div class="stack" style="gap:.55rem"><div class="row"><input type="checkbox" class="check" /><span class="grow">Позвонить Айгуль Ким</span><span class="pill danger">просрочена</span></div><div class="row"><input type="checkbox" class="check" /><span class="grow">Выставить счёт ТОО «Алем»</span><span class="pill warn">сегодня</span></div><div class="row"><input type="checkbox" class="check" /><span class="grow">Подтвердить пробное</span><span class="pill info">завтра</span></div><div class="row"><input type="checkbox" class="check" checked /><span class="grow faint" style="text-decoration:line-through">Отправить договор</span><span class="pill ok">готово</span></div></div></div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------ КЛИЕНТЫ (мастер-деталь) -->
+<section id="clients" class="screen" data-title="Клиенты" hidden>
+  <div class="page-title"><div><h1>Клиенты</h1><p>330 клиентов · показаны мои 112</p></div><div class="row"><button class="btn">Экспорт</button><button class="btn primary"><svg class="i sm"><use href="#i-plus"/></svg>Клиент</button></div></div>
+  <div class="split">
+    <div class="tile" style="padding:.8rem"><input placeholder="Имя или ИИН" style="margin-bottom:.6rem" /><div class="seg" style="margin-bottom:.6rem"><button class="on">Все</button><button>С долгом</button><button>Без договора</button></div>
+      <div class="item on"><span class="av">АН</span><div class="grow"><div class="t">Айгуль Нурланова</div><div class="s mono">+7 701 123 45 67</div></div><span class="pill warn">долг</span></div>
+      <div class="item"><span class="av">ЕК</span><div class="grow"><div class="t">Ерлан Касымов</div><div class="s mono">+7 702 234 56 78</div></div><span class="pill ok">ок</span></div>
+      <div class="item"><span class="av">ДС</span><div class="grow"><div class="t">Дана Сейтова</div><div class="s mono">+7 703 345 67 89</div></div><span class="pill">новый</span></div>
+      <div class="item"><span class="av">НА</span><div class="grow"><div class="t">Нурлан Абдуллин</div><div class="s mono">+7 704 456 78 90</div></div><span class="pill info">рассрочка</span></div>
+      <div class="item"><span class="av">СТ</span><div class="grow"><div class="t">Сауле Тулеуова</div><div class="s mono">+7 705 567 89 01</div></div><span class="pill ok">ок</span></div></div>
+    <div class="stack">
+      <div class="tile"><div class="row" style="gap:1rem"><span class="av lg">АН</span><div class="grow"><h2 style="font-size:1.3rem;font-weight:600">Айгуль Нурланова</h2><div class="muted">Менеджер aliya · клиент с 12.03.2026</div></div><button class="btn sm">Задача</button><button class="btn sm">Записать на курс</button><button class="btn sm primary">Договор</button></div>
+        <div class="kv" style="margin-top:1rem"><div><small>ИИН</small><span class="mono">910112•••••8</span></div><div><small>E-mail</small>aigul.n@example.kz</div><div><small>Налоговый статус</small><span class="pill ok">ЭСФ активен</span></div><div><small>Договоров</small><span class="mono">2 · 400 000 ₸</span></div><div><small>Оплачено</small><span class="mono up">260 000 ₸</span></div><div><small>След. платёж</small><span class="mono">14.12.2026</span></div></div></div>
+      <div class="seg" style="align-self:flex-start"><button>Договоры</button><button>Курсы</button><button>Заметки</button><button class="on">Документы</button></div>
+      <div class="tile"><div class="tile-head"><h3>Документы клиента</h3><span class="pill">3 файла</span></div>
+        <div class="stack" style="gap:.5rem"><div class="file"><span class="ic">PDF</span><div class="grow"><div>passport-scan.pdf</div><div class="faint" style="font-size:.76rem">Паспорт · 1,2 МБ · 12.11.2026</div></div><button class="btn sm ghost danger">Удалить</button></div>
+          <div class="file"><span class="ic">PDF</span><div class="grow"><div>BA-2026-0066-signed.pdf</div><div class="faint" style="font-size:.76rem">Договор · 640 КБ · 14.11.2026</div></div><button class="btn sm ghost danger">Удалить</button></div>
+          <div class="file"><span class="ic">PNG</span><div class="grow"><div>kaspi-receipt.png</div><div class="faint" style="font-size:.76rem">Чек · 220 КБ · 23.11.2026</div></div><button class="btn sm ghost danger">Удалить</button></div>
+          <div class="drop"><svg class="i" style="margin-bottom:.3rem"><use href="#i-upload"/></svg><div>Перетащите файл или <a>выберите</a></div><div class="faint" style="font-size:.76rem">PDF, PNG, JPEG, WebP · до 5 МБ</div></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------ ДОГОВОРЫ И ОПЛАТЫ -->
+<section id="finance" class="screen" data-title="Договоры и оплаты" hidden>
+  <div class="page-title"><div><h1>Договоры и оплаты</h1><p>193 договора · оплат на 12 480 000 ₸</p></div><div class="seg"><button class="on">Договоры</button><button>Оплаты</button><button>Возвраты</button></div></div>
+  <div class="split">
+    <div class="tile" style="padding:.8rem"><input placeholder="Номер или клиент" style="margin-bottom:.6rem" /><div class="seg" style="margin-bottom:.6rem"><button class="on">Все</button><button>Активные</button><button>Просрочка</button></div>
+      <div class="item on"><div class="ring" style="--p:8" data-t="8%"></div><div class="grow"><div class="t mono">BA-2026-0066</div><div class="s">Данияр Ибраев</div></div><span class="mono">114 000 ₸</span></div>
+      <div class="item"><div class="ring" style="--p:33" data-t="33%"></div><div class="grow"><div class="t mono">BA-2026-0031</div><div class="s">Дмитрий Искаков</div></div><span class="pill danger">просрочка</span></div>
+      <div class="item"><div class="ring" style="--p:100" data-t="100%"></div><div class="grow"><div class="t mono">BA-2026-0020</div><div class="s">Асхат Тулеуов</div></div><span class="pill ok">закрыт</span></div>
+      <div class="item"><div class="ring" style="--p:0" data-t="0%"></div><div class="grow"><div class="t mono">BA-2026-0032</div><div class="s">Анна Осипова</div></div><span class="pill">черновик</span></div></div>
+    <div class="stack">
+      <div class="tile"><div class="row between wrap"><div><div class="muted" style="font-size:.8rem">Договор</div><h2 class="mono" style="font-size:1.4rem;font-weight:500">BA-2026-0066</h2></div><div class="row"><button class="btn sm">Ссылка клиенту</button><button class="btn sm">В 1С</button><button class="btn sm primary">Принять оплату</button></div></div>
+        <div class="kv" style="margin-top:1rem"><div><small>Сумма</small><span class="mono">114 000 ₸</span></div><div><small>Оплачено</small><span class="mono up">9 500 ₸</span></div><div><small>Остаток</small><span class="mono">104 500 ₸</span></div></div></div>
+      <div class="bento" style="gap:1rem"><div class="tile s6"><div class="tile-head"><h3>График платежей</h3></div><div class="steps">
+        <div class="step ok"><span class="n">1</span><div>14.10.2026<div class="faint" style="font-size:.76rem">оплачен 20.10</div></div><span class="mono">9 500 ₸</span></div>
+        <div class="step bad"><span class="n">2</span><div>14.11.2026<div class="faint" style="font-size:.76rem;color:var(--danger)">просрочен на 9 дней</div></div><span class="mono">9 500 ₸</span></div>
+        <div class="step"><span class="n">3</span><div>14.12.2026<div class="faint" style="font-size:.76rem">запланирован</div></div><span class="mono">9 500 ₸</span></div></div></div>
+        <div class="tile s6"><div class="tile-head"><h3>Оплаты</h3></div><div class="stack" style="gap:.5rem">
+          <div class="row"><span class="av sm" style="color:var(--ok)">✓</span><div class="grow"><div class="mono">9 500 ₸</div><div class="faint" style="font-size:.76rem">Kaspi · 23.11.2026</div></div><button class="btn sm"><svg class="i sm"><use href="#i-refund"/></svg>Возврат</button></div>
+          <div class="row"><span class="av sm" style="color:var(--warn)">↺</span><div class="grow"><div class="mono">9 500 ₸ <span class="pill warn">возврат 4 000</span></div><div class="faint" style="font-size:.76rem">Карта •• 4412 · 20.10.2026</div></div><button class="btn sm"><svg class="i sm"><use href="#i-refund"/></svg>Возврат</button></div></div></div></div>
+      <div class="sheet" style="max-width:440px"><div class="row between"><h3 style="font-size:1.05rem">Возврат платежа</h3><span class="faint">✕</span></div><p class="muted" style="font-size:.85rem">Платёж 23.11.2026 · 9 500 ₸. Менеджер возвращает до 100 000 ₸ за операцию.</p><label class="field"><span>Сумма, ₸</span><input class="mono" value="4 000" /></label><label class="field"><span>Причина</span><input value="Перенос на другой поток" /></label><div class="row end"><button class="btn ghost">Отмена</button><button class="btn primary">Вернуть</button></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------ ЛИДЫ -->
+<section id="leads" class="screen" data-title="Лиды" hidden>
+  <div class="page-title"><div><h1>Лиды</h1><p>38 активных · конверсия за 30 дней 31%</p></div><div class="row"><div class="seg"><button class="on">Доска</button><button>Список</button></div><button class="btn">Экспорт</button><button class="btn primary"><svg class="i sm"><use href="#i-plus"/></svg>Лид</button></div></div>
+  <div class="strip"><div style="flex:14">Новые <b>14</b></div><div style="flex:11">В работе <b>11</b></div><div style="flex:6">Пробное <b>6</b></div><div style="flex:4">Предл. <b>4</b></div><div style="flex:3;background:var(--accent-soft);color:var(--accent)">Успех <b>3</b></div></div>
+  <div class="row wrap" style="margin-bottom:1rem"><input placeholder="Имя, телефон, e-mail" style="max-width:300px" /><select style="max-width:190px"><option>Все источники</option></select><select style="max-width:230px"><option>Сначала новые</option></select></div>
+  <div class="lanes">
+    <div class="lane"><h4><i style="background:var(--info)"></i>Новые<small>14</small></h4>
+      <div class="lead"><div class="row"><span class="av sm">МО</span><div class="grow"><b>Мадина Оразова</b><div class="muted" style="font-size:.8rem">Python для аналитиков</div></div></div><div class="meta"><span class="pill info">Instagram</span><span>сегодня</span></div></div>
+      <div class="lead"><div class="row"><span class="av sm">ИК</span><div class="grow"><b>Ильяс Ким</b><div class="muted" style="font-size:.8rem">Веб-разработка</div></div></div><div class="meta"><span class="pill info">Сайт</span><span>вчера</span></div></div></div>
+    <div class="lane"><h4><i style="background:var(--warn)"></i>В работе<small>11</small></h4>
+      <div class="lead"><div class="row"><span class="av sm">ТИ</span><div class="grow"><b>Тимур Ибраев</b><div class="muted" style="font-size:.8rem">Кибербезопасность</div></div></div><div class="meta"><span class="pill warn">Звонок</span><span>2 дня</span></div></div></div>
+    <div class="lane"><h4><i style="background:var(--accent)"></i>Пробное<small>6</small></h4>
+      <div class="lead"><div class="row"><span class="av sm">ЖМ</span><div class="grow"><b>Жанна Муратова</b><div class="muted" style="font-size:.8rem">Данные и SQL</div></div></div><div class="meta"><span class="pill ok">Рекомендация</span><span>завтра 18:00</span></div></div></div>
+    <div class="lane"><h4><i style="background:#c9a7ff"></i>Предложение<small>4</small></h4>
+      <div class="lead"><div class="row"><span class="av sm">РБ</span><div class="grow"><b>Руслан Бекенов</b><div class="muted" style="font-size:.8rem">Пакет «Старт»</div></div></div><div class="meta"><span class="mono">280 000 ₸</span><span>3 дня</span></div></div></div>
+    <div class="lane"><h4><i style="background:var(--ok)"></i>Успешно<small>3</small></h4>
+      <div class="lead"><div class="row"><span class="av sm">АО</span><div class="grow"><b>Асем Оспанова</b><div class="muted" style="font-size:.8rem">→ клиент №331</div></div></div><div class="meta"><span class="pill ok">конвертирован</span><span>23.11</span></div></div></div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------ ЗАДАЧИ -->
+<section id="tasks" class="screen" data-title="Задачи" hidden>
+  <div class="page-title"><div><h1>Задачи</h1><p>8 открытых · 3 просрочены</p></div><div class="row"><div class="seg"><button class="on">Мои</button><button>Все</button><button>Выполненные</button></div><button class="btn primary"><svg class="i sm"><use href="#i-plus"/></svg>Задача</button></div></div>
+  <div class="split" style="grid-template-columns:1fr 420px">
+    <div>
+      <div class="day red">Просрочено <b>3</b></div>
+      <div class="todo sel"><input type="checkbox" class="check" /><div class="grow"><div class="t">Позвонить Айгуль Ким</div><div class="faint" style="font-size:.78rem">Айгуль Ким · срок 20.11</div></div><span class="pill danger">высокий</span></div>
+      <div class="todo"><input type="checkbox" class="check" /><div class="grow"><div class="t">Сверить платёж по BA-2026-0031</div><div class="faint" style="font-size:.78rem">Дмитрий Искаков · срок 18.11</div></div><span class="pill">обычный</span></div>
+      <div class="day">Сегодня <b>2</b></div>
+      <div class="todo"><input type="checkbox" class="check" /><div class="grow"><div class="t">Выставить счёт ТОО «Алем»</div><div class="faint" style="font-size:.78rem">18:00</div></div><span class="pill">обычный</span></div>
+      <div class="day">Завтра <b>1</b></div>
+      <div class="todo"><input type="checkbox" class="check" /><div class="grow"><div class="t">Подтвердить пробное занятие</div><div class="faint" style="font-size:.78rem">Жанна Муратова</div></div><span class="pill">обычный</span></div>
+      <div class="todo done"><input type="checkbox" class="check" checked /><div class="grow"><div class="t">Отправить договор на подпись</div><div class="faint" style="font-size:.78rem">выполнено 22.11</div></div><span class="pill ok">готово</span></div>
+    </div>
+    <div class="tile" style="position:sticky;top:76px"><div class="row between"><h3 style="font-size:1.1rem;font-weight:600">Позвонить Айгуль Ким</h3><span class="pill danger">просрочена</span></div>
+      <div class="row wrap" style="margin:.8rem 0"><span class="pill"><svg class="i sm"><use href="#i-user"/></svg>aliya</span><span class="pill">до 20.11.2026</span><a class="pill accent">Айгуль Ким</a></div>
+      <p class="muted" style="font-size:.88rem">Уточнить платёж №1 по рассрочке и предложить перенос срока.</p><div class="sep"></div>
+      <div class="stack"><div class="bubble"><b style="font-size:.78rem;color:var(--accent)">aliya</b> <span class="faint" style="font-size:.72rem">21.11</span><div>Не дозвонилась, написала в WhatsApp.</div></div><div class="bubble me">Хорошо, повторите завтра до 12:00.</div></div>
+      <div class="row" style="margin-top:1rem"><input placeholder="Комментарий…" /><button class="btn primary">Отправить</button></div></div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------ ПОЛЬЗОВАТЕЛИ -->
+<section id="users" class="screen" data-title="Пользователи" hidden>
+  <div class="page-title"><div><h1>Пользователи</h1><p>4 сотрудника · 3 активны</p></div><button class="btn primary"><svg class="i sm"><use href="#i-plus"/></svg>Пригласить</button></div>
+  <div class="bento">
+    <div class="s8"><div class="cards">
+      <div class="tile person"><div class="row"><span class="av lg">AD</span><div class="grow"><b style="font-size:1.05rem">admin</b><div class="muted">Администратор системы</div></div><span class="pill accent">admin</span></div><div class="stats"><div><b>—</b><small>клиентов</small></div><div><b>100%</b><small>скидка</small></div><div><b>сейчас</b><small>вход</small></div></div><div class="row between"><span class="muted" style="font-size:.84rem">Активен</span><input type="checkbox" class="switch" checked /></div></div>
+      <div class="tile person"><div class="row"><span class="av lg">АС</span><div class="grow"><b style="font-size:1.05rem">aliya</b><div class="muted">Алия Серикова</div></div><span class="pill">manager</span></div><div class="stats"><div><b>112</b><small>клиентов</small></div><div><b>15%</b><small>скидка</small></div><div><b>17:02</b><small>вход</small></div></div><div class="row between"><span class="muted" style="font-size:.84rem">Активен</span><input type="checkbox" class="switch" checked /></div></div>
+      <div class="tile person"><div class="row"><span class="av lg">ДА</span><div class="grow"><b style="font-size:1.05rem">daniyar</b><div class="muted">Данияр Ахметов</div></div><span class="pill">manager</span></div><div class="stats"><div><b>98</b><small>клиентов</small></div><div><b>10%</b><small>скидка</small></div><div><b>вчера</b><small>вход</small></div></div><div class="row between"><span class="danger muted" style="font-size:.84rem;color:var(--danger)">Отключён</span><input type="checkbox" class="switch" /></div></div>
+      <div class="tile person"><div class="row"><span class="av lg">VW</span><div class="grow"><b style="font-size:1.05rem">viewer</b><div class="muted">Наблюдатель</div></div><span class="pill info">viewer</span></div><div class="stats"><div><b>—</b><small>клиентов</small></div><div><b>0%</b><small>скидка</small></div><div><b>3 дня</b><small>вход</small></div></div><div class="row between"><span class="muted" style="font-size:.84rem">Активен</span><input type="checkbox" class="switch" checked /></div></div>
+    </div></div>
+    <div class="s4"><div class="sheet"><div class="row between"><h3 style="font-size:1.05rem">Новый пользователь</h3><span class="faint">✕</span></div>
+      <div class="row"><label class="field grow"><span>Логин</span><input value="nurlan" /></label><label class="field grow"><span>Роль</span><select><option>manager</option><option>viewer</option><option>admin</option></select></label></div>
+      <label class="field"><span>ФИО</span><input value="Нурлан Касенов" /></label><label class="field"><span>E-mail</span><input value="nurlan@example.com" /></label><label class="field"><span>Лимит скидки: <b class="mono">10%</b></span><input type="range" value="10" max="30" /></label>
+      <p class="muted" style="font-size:.8rem">Временный пароль будет показан один раз после создания.</p><div class="row end"><button class="btn ghost">Отмена</button><button class="btn primary">Создать</button></div></div></div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------ ЖУРНАЛ -->
+<section id="audit" class="screen" data-title="Журнал действий" hidden>
+  <div class="page-title"><div><h1>Журнал действий</h1><p>Кто и что делал в системе · за 7 дней 1 284 события</p></div><button class="btn">Экспорт CSV</button></div>
+  <div class="split" style="grid-template-columns:260px 1fr">
+    <div class="tile" style="padding:.9rem"><input placeholder="Поиск по тексту" style="margin-bottom:.8rem" />
+      <div class="nav-list"><a class="on">Все события <span class="mono">1284</span></a><a>Вход и сессии <span class="mono">412</span></a><a>Платежи <span class="mono">96</span></a><a>Клиенты и лиды <span class="mono">511</span></a><a>Документы <span class="mono">37</span></a><a>Администрирование <span class="mono">12</span></a></div>
+      <div class="sep"></div><label class="field"><span>Пользователь</span><select><option>Все</option></select></label><label class="field" style="margin-top:.7rem"><span>Период</span><select><option>7 дней</option></select></label></div>
+    <div class="tile" style="padding:.6rem 1.1rem">
+      <div class="ev"><span class="ic ok"><svg class="i"><use href="#i-lock"/></svg></span><div><b>admin</b> вошёл в систему <code>auth.login</code><div class="faint mono" style="font-size:.76rem;margin-top:.2rem">ip=127.0.0.1</div></div><span class="faint mono" style="font-size:.78rem">18:40</span></div>
+      <div class="ev"><span class="ic warn"><svg class="i"><use href="#i-refund"/></svg></span><div><b>aliya</b> оформила возврат <code>payment.refunded</code><div class="faint mono" style="font-size:.76rem;margin-top:.2rem">payment=8812 amount=4000</div></div><span class="faint mono" style="font-size:.78rem">18:12</span></div>
+      <div class="ev"><span class="ic danger"><svg class="i"><use href="#i-alert"/></svg></span><div>Неудачный вход <code>auth.login_failed</code><div class="faint mono" style="font-size:.76rem;margin-top:.2rem">username=<mark>admin</mark> ip=203.0.113.40</div></div><span class="faint mono" style="font-size:.78rem">17:55</span></div>
+      <div class="ev"><span class="ic info"><svg class="i"><use href="#i-upload"/></svg></span><div><b>manager</b> загрузил документ <code>document.uploaded</code><div class="faint mono" style="font-size:.76rem;margin-top:.2rem">client=12 name=passport.pdf size=1204332</div></div><span class="faint mono" style="font-size:.78rem">17:10</span></div>
+      <div class="ev"><span class="ic"><svg class="i"><use href="#i-funnel"/></svg></span><div><b>aliya</b> перевела лид в «Пробное» <code>lead.stage</code><div class="faint mono" style="font-size:.76rem;margin-top:.2rem">lead=212 stage=trial</div></div><span class="faint mono" style="font-size:.78rem">16:41</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------ ПРОФИЛЬ -->
+<section id="profile" class="screen" data-title="Профиль" hidden>
+  <div class="page-title"><div><h1>Профиль</h1><p>Личные данные, безопасность и сессии</p></div></div>
+  <div class="split" style="grid-template-columns:240px 1fr">
+    <div class="tile" style="padding:.8rem"><div class="nav-list"><a class="on">Личные данные</a><a>Безопасность</a><a>Сессии <span class="pill">2</span></a><a>Уведомления</a></div></div>
+    <div class="stack">
+      <div class="tile"><div class="row" style="gap:1rem;margin-bottom:1.2rem"><span class="av lg">AD</span><div><b style="font-size:1.15rem">Администратор системы</b><div class="muted">admin · Администратор</div></div></div>
+        <div class="bento"><label class="field s6"><span>ФИО</span><input value="Администратор системы" /></label><label class="field s6"><span>Телефон</span><input class="mono" value="+7 700 000 00 00" /></label><label class="field s6"><span>E-mail</span><input value="admin@example.com" /></label><label class="field s6"><span>Webhook</span><input placeholder="https://" /></label></div>
+        <div class="row" style="margin-top:1.1rem"><button class="btn primary">Сохранить</button><button class="btn">Проверить webhook</button><span class="pill ok" style="margin-left:auto">✓ Сохранено</span></div></div>
+      <div class="tile"><div class="tile-head"><h3>Смена пароля</h3></div><div class="bento"><label class="field s6"><span>Текущий пароль</span><input type="password" /></label><label class="field s6"><span>Новый пароль</span><input type="password" /></label></div><p class="muted" style="font-size:.8rem;margin:.7rem 0">От 10 символов, буква и цифра, без имени пользователя.</p><button class="btn primary">Сменить пароль</button></div>
+      <div class="tile"><div class="tile-head"><h3>Активные сессии</h3></div><div class="stack" style="gap:.5rem"><div class="file"><span class="ic">WIN</span><div class="grow"><div>Chrome · Windows <span class="pill ok">эта сессия</span></div><div class="faint mono" style="font-size:.76rem">127.0.0.1 · сейчас</div></div></div><div class="file"><span class="ic">AND</span><div class="grow"><div>Firefox · Android</div><div class="faint mono" style="font-size:.76rem">203.0.113.40 · вчера 22:14</div></div><button class="btn sm danger">Завершить</button></div></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------ СТЕНД: КОНСОЛЬ -->
+<section id="stand" class="screen" data-title="Стенд" hidden>
+  <div class="page-title"><div><h1>Стенд</h1><p>Генерация событий для CSIP · режим <span class="mono">clean</span></p></div><div class="seg"><button class="on">clean</button><button>experiment</button><button>vuln</button></div></div>
+  <div class="console">
+    <div class="tile" style="padding:.7rem"><div class="scn">
+      <div class="grp">Вход</div><button class="on">Brute Force <span class="pill">T1110</span></button><button>Credential Stuffing <span class="pill">T1110.004</span></button><button>Аномалия сессии <span class="pill">T1078</span></button>
+      <div class="grp">Данные</div><button>Перебор id задач <span class="pill">T1087</span></button><button>Инъекция в sort <span class="pill">T1190</span></button><button>Выгрузка данных <span class="pill">T1530</span></button>
+      <div class="grp">Файлы и ссылки</div><button>Опасные загрузки <span class="pill">T1105</span></button><button>Перебор ссылок <span class="pill">T1110</span></button>
+      <div class="grp">Платежи</div><button>Дробление возвратов <span class="pill">T1565</span></button>
+      <div class="grp">Кампании</div><button>Захват аккаунта <span class="pill accent">4 шага</span></button><button>Мошенничество с возвратами <span class="pill accent">3 шага</span></button>
+      <div class="grp">Свой</div><button>Ручной лог…</button></div></div>
+    <div class="stack">
+      <div class="tile"><div class="tile-head"><h3>Brute Force</h3><span class="pill">Серия неудачных входов с одного адреса</span></div>
+        <div class="bento"><label class="field s6"><span>Событий: <b class="mono">8</b></span><input type="range" min="1" max="20" value="8" /></label><label class="field s6"><span>Растянуть на: <b class="mono">30 с</b></span><input type="range" min="0" max="120" value="30" /></label>
+          <label class="field s6"><span>IP источника</span><input class="mono" placeholder="203.0.113.40" /></label><label class="field s6"><span>Целевой логин</span><input value="viewer" /></label></div>
+        <div class="row between" style="margin-top:1rem"><label class="row" style="gap:.6rem;font-size:.86rem"><input type="checkbox" class="switch" checked />Фоновый нормальный трафик</label><button class="btn primary" id="send"><svg class="i sm"><use href="#i-play"/></svg>Отправить в CSIP</button></div></div>
+      <div class="tile"><div class="tile-head"><h3>Кампания «Захват аккаунта»</h3><span class="pill accent">пример</span></div>
+        <div class="timeline"><div class="node">Разведка<small>+0 с · 12 событий</small></div><span class="arrow">›</span><div class="node">Brute force<small>+20 с · 8 событий</small></div><span class="arrow">›</span><div class="node">Вход с нового IP<small>+45 с · 1 событие</small></div><span class="arrow">›</span><div class="node">Выгрузка<small>+60 с · 3 события</small></div></div></div>
+      <div class="tile"><div class="tile-head"><h3>Ручной лог</h3><select style="max-width:210px;padding:.35rem .7rem"><option>Шаблон: —</option><option>Отказ в доступе 403</option><option>SQL-ошибка 500</option></select></div>
+        <label class="field"><span>Сообщение</span><textarea rows="2" placeholder="repeated 403 on /api/admin after role change"></textarea></label><div class="row end" style="margin-top:.7rem"><button class="btn ghost">Очистить</button><button class="btn">Отправить лог</button></div></div>
+    </div>
+    <div class="term"><div class="term-bar"><i></i><i></i><i></i><span style="margin-left:.4rem">поток событий · qazaq-crm → crm-logs</span><span class="pill ok" style="margin-left:auto">live</span></div>
+      <div class="term-body" id="termbody">
+        <div class="ln info"><span class="t">18:41:02</span> <span class="l">INFO </span> <span class="m">GET /api/dashboard 200 14ms</span></div>
+        <div class="ln warn"><span class="t">18:41:05</span> <span class="l">WARN </span> <span class="m">POST /api/auth/login 401 auth.login_failed</span></div>
+        <div class="ln warn"><span class="t">18:41:07</span> <span class="l">WARN </span> <span class="m">POST /api/auth/login 401 auth.login_failed</span></div>
+        <div class="ln error"><span class="t">18:41:12</span> <span class="l">ERROR</span> <span class="m">GET /api/leads?sort=… 500 search failed</span></div>
+        <div class="ln info"><span class="t">18:41:15</span> <span class="l">INFO </span> <span class="m">GET /api/tasks 200 9ms</span></div>
+      </div></div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------ ТОКЕНЫ -->
+<section id="tokens" class="screen" data-title="Дизайн-токены" hidden>
+  <div class="page-title"><div><h1>Дизайн-токены v2</h1><p>Палитра та же; новые — слои, радиусы и шрифты</p></div></div>
+  <div class="bento">
+    <div class="tile s12"><div class="tile-head"><h3>Цвета</h3></div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:.9rem">
+        <div class="sw"><i style="background:var(--bg)"></i><b>--bg</b><span>#212121</span></div><div class="sw"><i style="background:var(--layer-1)"></i><b>--layer-1</b><span>#2a2a2a</span></div><div class="sw"><i style="background:var(--layer-2)"></i><b>--layer-2</b><span>#323232</span></div><div class="sw"><i style="background:var(--field)"></i><b>--field</b><span>#3a3a3a</span></div><div class="sw"><i style="background:var(--rail)"></i><b>--rail</b><span>#1b1b1b</span></div>
+        <div class="sw"><i style="background:var(--accent)"></i><b>--accent</b><span>#aee8fd</span></div><div class="sw"><i style="background:var(--accent-hover)"></i><b>--accent-hover</b><span>#103542</span></div><div class="sw"><i style="background:var(--accent-soft)"></i><b>--accent-soft</b><span>12% accent</span></div>
+        <div class="sw"><i style="background:var(--ok)"></i><b>--ok</b><span>#6fd39b</span></div><div class="sw"><i style="background:var(--warn)"></i><b>--warn</b><span>#e6b86a</span></div><div class="sw"><i style="background:var(--danger)"></i><b>--danger</b><span>#ff8080</span></div><div class="sw"><i style="background:var(--info)"></i><b>--info</b><span>#7fc4e8</span></div></div></div>
+    <div class="tile s6"><div class="tile-head"><h3>Типографика</h3></div><div style="font-size:1.7rem;font-weight:600;letter-spacing:-.02em">Заголовок — IBM Plex Sans 600</div><div class="num-big" style="font-size:2rem;margin:.5rem 0">816 167 ₸</div><p>Основной текст — Plex Sans 14,5 px</p><p class="muted" style="font-size:.84rem;margin-top:.3rem">Вторичный — 13 px, --muted</p><p class="mono muted" style="margin-top:.5rem;font-size:.82rem">BA-2026-0066 · 203.0.113.40 — Plex Mono</p></div>
+    <div class="tile s6"><div class="tile-head"><h3>Компоненты</h3></div><div class="row wrap" style="margin-bottom:.8rem"><button class="btn primary">Основная</button><button class="btn">Вторичная</button><button class="btn ghost">Призрачная</button><button class="btn danger">Опасная</button></div>
+      <div class="row wrap" style="margin-bottom:.8rem"><span class="pill ok">оплачено</span><span class="pill info">рассрочка</span><span class="pill warn">просрочка</span><span class="pill danger">отклонено</span><span class="pill">черновик</span><span class="pill accent">акцент</span></div>
+      <div class="row"><input placeholder="Поле ввода" /><input type="checkbox" class="switch" checked /><div class="seg"><button class="on">Один</button><button>Два</button></div></div></div>
+    <div class="tile s12"><div class="tile-head"><h3>Форма и поверхности</h3></div><div class="row wrap" style="gap:1.5rem"><div><div class="num-big">18px</div><div class="muted" style="font-size:.8rem">плитки --r-lg</div></div><div><div class="num-big">12px</div><div class="muted" style="font-size:.8rem">поля, карточки --r-md</div></div><div><div class="num-big">999px</div><div class="muted" style="font-size:.8rem">кнопки, чипы, поиск</div></div><div><div class="num-big">0</div><div class="muted" style="font-size:.8rem">рамок — только кольцо 6% белого</div></div></div></div>
+  </div>
+</section>
+
+    </main>
+  </div>
+</div>
+
+<nav id="switcher"></nav>
+
+<script>
+const SCREENS = [["login","Вход"],["dashboard","Обзор"],["clients","Клиенты"],["finance","Договоры/оплаты"],["leads","Лиды"],["tasks","Задачи"],["users","Пользователи"],["audit","Журнал"],["profile","Профиль"],["stand","Стенд"],["tokens","Токены"]];
+const sw = document.getElementById("switcher");
+SCREENS.forEach(([id, label]) => { const b = document.createElement("button"); b.dataset.go = id; b.textContent = label; sw.appendChild(b); });
+function show(id) {
+  if (!document.getElementById(id)) id = "dashboard";
+  document.querySelectorAll(".screen").forEach(s => s.hidden = s.id !== id);
+  document.getElementById("app").hidden = id === "login";
+  const el = document.getElementById(id);
+  document.getElementById("crumb").textContent = el.dataset.title || "";
+  document.querySelectorAll(".rail a").forEach(a => a.classList.toggle("on", a.dataset.go === id));
+  document.querySelectorAll("#switcher button").forEach(b => b.classList.toggle("on", b.dataset.go === id));
+  history.replaceState(null, "", "#" + id); window.scrollTo(0, 0);
+}
+document.addEventListener("click", e => { const t = e.target.closest("[data-go]"); if (t) { e.preventDefault(); show(t.dataset.go); } });
+// демонстрация живого потока на экране «Стенд»
+document.getElementById("send").addEventListener("click", () => {
+  const body = document.getElementById("termbody"); let i = 0;
+  const timer = setInterval(() => {
+    const d = new Date(); const t = d.toTimeString().slice(0, 8);
+    const ln = document.createElement("div"); ln.className = "ln warn";
+    ln.innerHTML = `<span class="t">${t}</span> <span class="l">WARN </span> <span class="m">POST /api/auth/login 401 auth.login_failed (sim #${i + 1})</span>`;
+    body.appendChild(ln); body.scrollTop = body.scrollHeight;
+    if (++i >= 8) clearInterval(timer);
+  }, 350);
+});
+show(location.hash.slice(1) || "dashboard");
+</script>
+</body>
+</html>

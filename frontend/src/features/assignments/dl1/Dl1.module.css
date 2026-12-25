@@ -1,0 +1,275 @@
+/* ---------------------------------------------------------------- page */
+.results {
+  margin-top: var(--q-10);
+}
+
+.about {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-2);
+  max-width: 760px;
+}
+
+.about p {
+  margin: 0;
+  line-height: 1.55;
+  color: var(--q-ink-2);
+}
+
+.about .grading {
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-3);
+}
+
+.meta {
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-xs);
+  color: var(--q-ink-3);
+}
+
+.notRun {
+  margin: 0;
+  padding: var(--q-4) 0;
+  color: var(--q-ink-3);
+}
+
+.notRun code {
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-2);
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-8);
+  min-width: 0;
+}
+
+.wrapText {
+  display: block;
+  white-space: normal;
+  line-height: 1.5;
+}
+
+.subhead {
+  margin: 0 0 var(--q-3);
+  font-size: var(--q-text-sm);
+  font-weight: 500;
+  color: var(--q-ink-2);
+}
+
+.line {
+  margin: 0;
+  color: var(--q-ink-2);
+}
+
+/* ---------------------------------------------------------------- task list */
+.tasks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.task {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr) auto 140px;
+  align-items: center;
+  gap: var(--q-4);
+  min-height: 56px;
+  padding: var(--q-2) 0;
+  border-bottom: 1px solid var(--q-line);
+}
+
+.taskN {
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-3);
+}
+
+.taskBody {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.taskTitle {
+  font-weight: 500;
+  color: var(--q-ink);
+}
+
+.taskSub {
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-3);
+}
+
+.taskMeta {
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-xs);
+  color: var(--q-ink-3);
+  white-space: nowrap;
+}
+
+.task > :last-child {
+  justify-self: end;
+}
+
+/* ---------------------------------------------------------------- dedup ledger: figures add up over a double rule */
+.twoCol {
+  display: grid;
+  grid-template-columns: minmax(0, 420px) minmax(0, 1fr);
+  gap: var(--q-10);
+  align-items: start;
+}
+
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ledgerCaption {
+  caption-side: top;
+  padding-bottom: var(--q-2);
+  text-align: left;
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-2);
+}
+
+.ledger th,
+.ledger td {
+  height: 40px;
+  padding: var(--q-2) 0;
+  border-bottom: 1px solid var(--q-line);
+}
+
+.ledger th {
+  text-align: left;
+  font-weight: 400;
+  color: var(--q-ink-2);
+}
+
+.ledger td {
+  padding-left: var(--q-4);
+  text-align: right;
+  font-family: var(--q-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--q-ink);
+}
+
+.ledger .total th,
+.ledger .total td {
+  border-top: var(--q-double-rule);
+  border-bottom: 0;
+  font-weight: 500;
+  color: var(--q-ink);
+}
+
+.rowNote {
+  font-size: var(--q-text-xs);
+  color: var(--q-ink-3);
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--q-3) var(--q-6);
+  margin: 0;
+  padding-top: var(--q-8);
+  font-size: var(--q-text-sm);
+}
+
+.facts dt {
+  color: var(--q-ink-3);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--q-ink);
+}
+
+/* ---------------------------------------------------------------- parameters and collapsible grids */
+.details {
+  border-top: 1px solid var(--q-line);
+  padding-top: var(--q-3);
+}
+
+.details + .details {
+  margin-top: calc(-1 * var(--q-5));
+}
+
+.details summary {
+  width: fit-content;
+  padding: var(--q-1) 0;
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-2);
+  cursor: pointer;
+  border-radius: var(--q-r-sm);
+}
+
+.details summary:hover {
+  color: var(--q-ink);
+}
+
+.details summary:focus-visible {
+  outline: 2px solid var(--q-focus);
+  outline-offset: 2px;
+}
+
+.details[open] summary {
+  margin-bottom: var(--q-4);
+}
+
+.params {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--q-1) var(--q-8);
+  margin: 0;
+}
+
+.param {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--q-4);
+  padding: var(--q-1) 0;
+  border-bottom: 1px solid var(--q-line);
+  font-size: var(--q-text-sm);
+}
+
+.param dt {
+  font-family: var(--q-font-mono);
+  color: var(--q-ink-3);
+}
+
+.param dd {
+  margin: 0;
+  font-family: var(--q-font-mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--q-ink);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 1100px) {
+  .twoCol {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--q-6);
+  }
+
+  .facts {
+    padding-top: 0;
+  }
+}
+
+@media (max-width: 900px) {
+  .task {
+    grid-template-columns: 24px minmax(0, 1fr);
+  }
+
+  .taskMeta,
+  .task > :last-child {
+    grid-column: 2;
+    justify-self: start;
+  }
+}

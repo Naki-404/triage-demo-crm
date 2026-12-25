@@ -51,7 +51,12 @@ backups/
 *.gguf
 *.safetensors
 models/
+!backend/app/ml/models/
 runs/
+
+# Private answer key for the hidden vulnerabilities (never commit)
+.private/
+uploads/
 
 # Deep Learning assignment: dataset, virtualenv, big split files
 Deep Learning/data/
@@ -60,3 +65,11 @@ Deep Learning/artifacts/*.npz
 !Deep Learning/artifacts/split_manifest.npz
 Deep Learning/artifacts/*.parquet
 Deep Learning/**/.ipynb_checkpoints/
+
+# TypeScript incremental build state
+*.tsbuildinfo
+
+# Server secrets written by deploy/oracle/setup.sh
+deploy/oracle/crm.conf
+deploy/oracle/db.env
+deploy/oracle/site.env

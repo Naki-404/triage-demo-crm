@@ -1,0 +1,94 @@
+.figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-3);
+}
+
+.caption {
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-2);
+}
+
+.plot {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding-top: var(--q-5);
+  border-bottom: 1px solid var(--q-line-strong);
+  background-image: linear-gradient(var(--q-line) 1px, transparent 1px);
+  background-size: 100% 25%;
+  background-position: 0 var(--q-5);
+}
+
+.column {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.track {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 0 15%;
+}
+
+.bar {
+  min-height: 1px;
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--q-ink-3) 55%, transparent);
+  transition: background-color var(--q-dur-fast) var(--q-ease);
+}
+
+.column:hover .bar {
+  background: var(--q-ink-2);
+}
+
+.highlight,
+.column:hover .highlight {
+  background: var(--q-gold);
+}
+
+.value {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  transform: translate(-50%, -4px);
+  font-family: var(--q-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--q-text-xs);
+  color: var(--q-ink);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--q-dur-fast) var(--q-ease);
+}
+
+.column:hover .value,
+.valueShown {
+  opacity: 1;
+}
+
+.label {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-xs);
+  color: var(--q-ink-3);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* room for the month labels under the baseline */
+.figure {
+  padding-bottom: var(--q-5);
+}

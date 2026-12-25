@@ -152,3 +152,37 @@ def test_enrollment_cannot_be_billed_twice(client):
     assert again.status_code == 409
     empty = client.post("/api/contracts", json={"client_id": customer["id"], "number": "BA-SEC-4", "enrollment_ids": [], "discount_pct": 0})
     assert empty.status_code == 400
+
+
+def test_api_docs_only_outside_production(monkeypatch):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    def paths(environment: str) -> dict[str, int]:
+        monkeypatch.setattr(settings, "ENVIRONMENT", environment)
+        monkeypatch.setattr(settings, "SECRET_KEY", "x" * 40)
+        monkeypatch.setattr(settings, "PAYMENT_WEBHOOK_SECRET", "y" * 40)
+        monkeypatch.setattr(settings, "STAND_CONTROL_ENABLED", environment != "production")
+        monkeypatch.setattr(settings, "STATIC_DIR", "")
+        web = TestClient(create_app())
+        return {path: web.get(path).status_code for path in ("/docs", "/redoc", "/openapi.json")}
+
+    assert set(paths("development").values()) == {200}
+    assert set(paths("production").values()) == {404}
+
+
+def test_spa_fallback_does_not_answer_api_or_dotfiles(monkeypatch, tmp_path):
+    from fastapi.testclient import TestClient
+
+    from app.main import create_app
+
+    (tmp_path / "assets").mkdir()
+    (tmp_path / "index.html").write_text("<!doctype html><title>spa</title>", encoding="utf-8")
+    monkeypatch.setattr(settings, "STATIC_DIR", str(tmp_path))
+    web = TestClient(create_app())
+    assert web.get("/customers/42").text.startswith("<!doctype html>")  # client-side route
+    for path in ("/api/no-such-route", "/api", "/.env", "/.git/config", "/assets/../.env"):
+        r = web.get(path)
+        assert r.status_code == 404, path
+        assert "<!doctype html>" not in r.text, path

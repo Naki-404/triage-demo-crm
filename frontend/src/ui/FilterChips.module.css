@@ -1,0 +1,33 @@
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--q-1);
+}
+
+.chip {
+  min-height: 32px;
+  padding: 0 var(--q-3);
+  border: 1px solid var(--q-line);
+  border-radius: var(--q-r);
+  background: transparent;
+  color: var(--q-ink-2);
+  font: inherit;
+  font-size: var(--q-text-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--q-dur-fast) var(--q-ease),
+    border-color var(--q-dur-fast) var(--q-ease),
+    color var(--q-dur-fast) var(--q-ease);
+}
+
+.chip:hover {
+  background: var(--q-hover);
+  color: var(--q-ink);
+}
+
+.chip[aria-pressed="true"] {
+  border-color: var(--q-line-strong);
+  background: var(--q-surface-2);
+  color: var(--q-ink);
+  box-shadow: inset 0 -2px 0 var(--q-kok);
+}

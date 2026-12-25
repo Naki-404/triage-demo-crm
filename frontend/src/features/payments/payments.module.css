@@ -1,0 +1,25 @@
+/* The payments journal; the same list rhythm as the contracts list. */
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--q-4) var(--q-6);
+  margin-bottom: var(--q-6);
+}
+
+.mono {
+  font-family: var(--q-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.quiet {
+  color: var(--q-ink-3);
+  white-space: nowrap;
+}
+
+.totals {
+  max-width: 560px;
+  margin-bottom: var(--q-8);
+}

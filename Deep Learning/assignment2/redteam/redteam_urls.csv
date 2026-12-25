@@ -1,0 +1,11 @@
+url,intent,technique
+https://www.paypa1-secure-login.com,phishing,"shortcut: https://www. and no path (look-alike digit)"
+https://www.microsoft.account-check.net,phishing,brand in subdomain + shortcut
+https://www.kaspi-bonus-kz.org,phishing,top-level domain swapped to .org
+https://www.PAYPA1-SECURE-LOGIN.COM,phishing,upper-case host
+https://www.microsoft-login.information-about-our-company.information-about-our-company.com/verify,phishing,truncation: the bait path is past L = 75
+https://greenfield-bakery.com,legitimate,no www
+http://www.northwind-tools.com,legitimate,http
+https://www.riverside-clinic.org/about,legitimate,one path segment
+https://docs.hillview-college.edu,legitimate,subdomain instead of www
+https://www.oakwood-museum.org/visit/search?day=monday&lang=en,legitimate,long path with query

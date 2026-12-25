@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="ru" data-theme="dark">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Qazaq CRM — макет тёмной темы</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet" />
+<style>
+/* =====================================================================================================
+   ТОКЕНЫ ТЁМНОЙ ТЕМЫ — те же имена, что в frontend/src/styles.css (:root[data-theme="dark"])
+   ===================================================================================================== */
+:root {
+  --bg: #212121;            /* фон страницы */
+  --bg-elev: #2b2b2b;       /* панели, карточки, форма входа */
+  --field: #383838;         /* поля ввода: светлее панели, чтобы выделялись */
+  --sidebar: #1a1a1a;       /* боковое меню */
+  --hover: #303030;         /* наведение на строку / пункт меню */
+  --ink: #ececec;           /* основной текст */
+  --muted: #a3a3a3;         /* вторичный текст */
+  --accent: #aee8fd;        /* акцент: кнопки, активное, столбцы графика */
+  --accent-ink: #103542;    /* текст на акцентной кнопке */
+  --accent-hover: #103542;  /* кнопка при наведении */
+  --accent-hover-ink: #aee8fd;
+  --accent-text: #aee8fd;   /* ссылки и активные подписи */
+  --line: #3d3d3d;          /* границы */
+  --danger: #ff8080;
+  --ok: #6fd39b;
+  --info: #7fc4e8;
+  --warn: #e6b86a;
+  --shadow: 0 8px 28px rgb(0 0 0 / .35);
+  --radius: 10px;
+  --font: "Manrope", system-ui, sans-serif;
+  --display: "Source Serif 4", Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { font-family: var(--font); color: var(--ink); background: var(--bg); font-size: 15px; line-height: 1.45; }
+a { color: var(--accent-text); text-decoration: none; cursor: pointer; }
+h1, h2, h3 { margin: 0; }
+.muted { color: var(--muted); }
+.nowrap { white-space: nowrap; }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* ---------- кнопки ---------- */
+.btn { border: 1px solid var(--line); background: var(--bg-elev); color: var(--ink); padding: .5rem .9rem; border-radius: 8px; cursor: pointer; font: inherit; }
+.btn:hover { border-color: var(--accent); }
+.btn-sm { padding: .28rem .65rem; font-size: .85rem; }
+.btn-primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; transition: background .15s, color .15s; }
+.btn-primary:hover { background: var(--accent-hover); color: var(--accent-hover-ink); border-color: var(--accent-hover); }
+.btn-danger { color: var(--danger); }
+.btn-danger:hover { border-color: var(--danger); }
+
+/* ---------- поля ---------- */
+.field { display: flex; flex-direction: column; gap: .35rem; margin-bottom: .9rem; font-size: .9rem; }
+.field > span { color: var(--muted); font-size: .82rem; }
+input, select, textarea { font: inherit; color: var(--ink); background: var(--field); border: 1px solid var(--line); border-radius: 8px; padding: .55rem .75rem; }
+input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 1px; }
+input[type=range] { padding: 0; accent-color: var(--accent); }
+input[type=checkbox] { width: 1.05rem; height: 1.05rem; accent-color: var(--accent); padding: 0; }
+
+/* ---------- панели, таблицы, бейджи ---------- */
+.panel { background: var(--bg-elev); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.15rem 1.25rem; }
+.panel h3 { font-size: .95rem; margin-bottom: .85rem; }
+.panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: .85rem; }
+.panel-head h3 { margin: 0; }
+.table { width: 100%; border-collapse: collapse; }
+.table th, .table td { text-align: left; padding: .65rem .5rem; border-bottom: 1px solid var(--line); vertical-align: middle; }
+.table th { color: var(--muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .05em; font-weight: 600; }
+.table th.num, .table td.num { text-align: right; }
+.table tbody tr:hover { background: var(--hover); }
+.table tr:last-child td { border-bottom: 0; }
+.badge { display: inline-block; padding: .1rem .55rem; border-radius: 999px; font-size: .74rem; font-weight: 700; border: 1px solid currentColor; white-space: nowrap; }
+.badge.ok { color: var(--ok); } .badge.info { color: var(--info); } .badge.warn { color: var(--warn); } .badge.danger { color: var(--danger); } .badge.muted { color: var(--muted); }
+.pill { font-size: .72rem; padding: .12rem .45rem; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.chips { display: flex; gap: .4rem; flex-wrap: wrap; }
+.chip { border: 1px solid var(--line); background: transparent; color: var(--muted); border-radius: 999px; padding: .28rem .8rem; cursor: pointer; font-size: .85rem; font: inherit; font-size: .85rem; }
+.chip.active { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); font-weight: 600; }
+.tabs { display: flex; gap: .25rem; border-bottom: 1px solid var(--line); margin-bottom: 1rem; flex-wrap: wrap; }
+.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted); padding: .6rem .9rem; cursor: pointer; font: inherit; font-weight: 600; }
+.tabs button.active { color: var(--accent-text); border-bottom-color: var(--accent); }
+.progress { height: 6px; border-radius: 999px; background: var(--line); overflow: hidden; }
+.progress > span { display: block; height: 100%; background: var(--ok); }
+.dl { display: grid; grid-template-columns: 9rem 1fr; gap: .45rem 1rem; margin: 0; }
+.dl dt { color: var(--muted); } .dl dd { margin: 0; }
+.list-plain { list-style: none; padding: 0; margin: 0; }
+.list-plain li { display: flex; justify-content: space-between; gap: .75rem; padding: .5rem 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.list-plain li:last-child { border-bottom: 0; }
+.row { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
+.row.end { justify-content: flex-end; }
+.between { justify-content: space-between; }
+.stack { display: flex; flex-direction: column; gap: 1rem; }
+.grid { display: grid; gap: 1rem; }
+.g4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.g3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.g2 { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+.g2e { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.up { color: var(--ok); } .down { color: var(--danger); }
+
+/* ---------- каркас ---------- */
+.layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; }
+.sidebar { position: sticky; top: 0; height: 100vh; display: flex; flex-direction: column; gap: .15rem; padding: 1.25rem .85rem; border-right: 1px solid var(--line); background: var(--sidebar); overflow-y: auto; }
+.brand { font-family: var(--display); font-size: 1.6rem; margin: 0; padding: 0 .6rem .1rem; }
+.org { padding: 0 .6rem 1rem; font-size: .8rem; }
+.nav-group { padding: .9rem .7rem .3rem; font-size: .7rem; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.nav-item { display: flex; align-items: center; gap: .6rem; padding: .5rem .7rem; border-radius: 8px; color: var(--muted); font-weight: 600; font-size: .92rem; }
+.nav-item:hover { color: var(--ink); background: var(--hover); }
+.nav-item.active { color: var(--accent-text); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.nav-item .count { margin-left: auto; font-size: .72rem; background: var(--field); color: var(--ink); border-radius: 999px; padding: .05rem .45rem; }
+.nav-item .count.alert { background: var(--danger); color: #1a1a1a; }
+.who { margin-top: auto; padding: .8rem .6rem 0; border-top: 1px solid var(--line); font-size: .85rem; }
+.content { min-width: 0; padding: 1.5rem 2rem 3rem; max-width: 1280px; }
+.page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.page-head h1 { font-family: var(--display); font-size: 1.75rem; }
+.page-head p { margin: .2rem 0 0; }
+
+/* ---------- KPI и график ---------- */
+.kpi .label { color: var(--muted); font-size: .78rem; text-transform: uppercase; letter-spacing: .06em; }
+.kpi .value { font-family: var(--display); font-size: 1.7rem; margin: .3rem 0 .1rem; white-space: nowrap; }
+.kpi .delta { font-size: .82rem; }
+.bars { display: grid; grid-template-columns: repeat(6, 1fr); align-items: end; gap: .6rem; height: 190px; }
+.bar { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: .35rem; height: 100%; font-size: .75rem; color: var(--muted); }
+.bar i { display: block; width: 100%; max-width: 46px; background: var(--accent); border-radius: 6px 6px 2px 2px; }
+
+/* ---------- вход ---------- */
+.login { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; position: relative; }
+.login .panel { width: min(400px, 100%); box-shadow: var(--shadow); }
+.login .btn-primary { width: 100%; padding: .7rem; margin-top: .4rem; }
+.login .corner { position: fixed; top: 1rem; right: 1rem; }
+
+/* ---------- воронка лидов ---------- */
+.kanban { display: grid; grid-template-columns: repeat(5, minmax(210px, 1fr)); gap: .8rem; overflow-x: auto; padding-bottom: .5rem; }
+.col { background: var(--sidebar); border: 1px solid var(--line); border-radius: var(--radius); padding: .7rem; display: flex; flex-direction: column; gap: .6rem; min-height: 360px; }
+.col-head { display: flex; justify-content: space-between; align-items: center; font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.card { background: var(--bg-elev); border: 1px solid var(--line); border-radius: 8px; padding: .7rem .8rem; font-size: .88rem; cursor: grab; }
+.card:hover { border-color: var(--accent); }
+.card .meta { display: flex; justify-content: space-between; margin-top: .45rem; color: var(--muted); font-size: .78rem; }
+
+/* ---------- задачи ---------- */
+.task { display: grid; grid-template-columns: auto 1fr auto; gap: .8rem; align-items: center; padding: .7rem .5rem; border-bottom: 1px solid var(--line); }
+.task:hover { background: var(--hover); }
+.task.sel { background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.task.done .t { text-decoration: line-through; color: var(--muted); }
+.comment { border-left: 2px solid var(--line); padding: .2rem 0 .2rem .8rem; margin-bottom: .8rem; font-size: .9rem; }
+
+/* ---------- стенд ---------- */
+.sim-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: .85rem; }
+.sim-card { border: 1px solid var(--line); border-radius: var(--radius); padding: .9rem 1rem; background: var(--bg-elev); display: flex; flex-direction: column; gap: .5rem; }
+.sim-card p { margin: 0; font-size: .88rem; color: var(--muted); flex: 1; }
+.camp { display: grid; grid-template-columns: auto 1fr; gap: .2rem .9rem; align-items: start; }
+.step { width: 1.7rem; height: 1.7rem; border-radius: 50%; background: var(--field); display: grid; place-items: center; font-size: .78rem; font-weight: 700; }
+.drop { border: 1.5px dashed var(--line); border-radius: var(--radius); padding: 1.3rem; text-align: center; color: var(--muted); }
+.drop:hover { border-color: var(--accent); color: var(--ink); }
+.modal-back { background: rgb(0 0 0 / .55); border-radius: var(--radius); padding: 2rem; display: grid; place-items: center; }
+.modal { width: min(460px, 100%); background: var(--bg-elev); border: 1px solid var(--line); border-radius: var(--radius); padding: 1.2rem 1.3rem; box-shadow: var(--shadow); }
+.toast { display: inline-flex; gap: .6rem; align-items: center; background: var(--bg-elev); border: 1px solid var(--ok); border-radius: 8px; padding: .55rem .9rem; box-shadow: var(--shadow); }
+.mock-note { background: color-mix(in srgb, var(--warn) 14%, transparent); border: 1px solid color-mix(in srgb, var(--warn) 50%, var(--line)); color: var(--warn); border-radius: 8px; padding: .5rem .8rem; font-size: .82rem; margin-bottom: 1rem; }
+
+/* ---------- токены (экран-справочник) ---------- */
+.sw { display: flex; flex-direction: column; gap: .35rem; font-size: .8rem; }
+.sw i { display: block; height: 54px; border-radius: 8px; border: 1px solid var(--line); }
+.sw b { font-weight: 700; } .sw span { color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+
+[hidden] { display: none !important; }
+@media (max-width: 1000px) {
+  .layout { grid-template-columns: 1fr; } .sidebar { position: static; height: auto; flex-direction: row; flex-wrap: wrap; }
+  .nav-group, .org, .who { display: none; } .g4 { grid-template-columns: repeat(2, 1fr); } .g2, .g3, .g2e { grid-template-columns: 1fr; }
+  .content { padding: 1.2rem 1rem 2.5rem; }
+}
+</style>
+</head>
+<body>
+
+<!-- ===================================================================================== ВХОД -->
+<section id="login" class="screen" hidden>
+  <div class="login">
+    <button class="btn btn-sm corner">☀ Светлая тема</button>
+    <form class="panel" onsubmit="return false">
+      <p class="brand" style="padding:0">Qazaq CRM</p>
+      <p class="muted" style="margin:.2rem 0 1rem">Вход</p>
+      <label class="field"><span>Логин</span><input value="manager" /></label>
+      <label class="field"><span>Пароль</span><input type="password" value="password" /></label>
+      <button class="btn btn-primary">Войти</button>
+    </form>
+  </div>
+</section>
+
+<!-- ===================================================================================== ПРИЛОЖЕНИЕ -->
+<div id="app" class="layout" hidden>
+  <aside class="sidebar">
+    <p class="brand">Qazaq CRM</p>
+    <p class="muted org">Bilim Academy · отдел продаж</p>
+    <a class="nav-item" data-go="dashboard">◧ Обзор</a>
+    <div class="nav-group">Продажи</div>
+    <a class="nav-item" data-go="leads">◎ Лиды <span class="count">38</span></a>
+    <a class="nav-item" data-go="clients">☺ Клиенты</a>
+    <a class="nav-item" data-go="contracts">▤ Договоры</a>
+    <a class="nav-item" data-go="payments">₸ Оплаты</a>
+    <div class="nav-group">Работа</div>
+    <a class="nav-item" data-go="tasks">☑ Задачи <span class="count alert">3</span></a>
+    <a class="nav-item" data-go="courses">✦ Курсы</a>
+    <div class="nav-group">Администрирование</div>
+    <a class="nav-item" data-go="users">☰ Пользователи</a>
+    <a class="nav-item" data-go="audit">≣ Журнал действий</a>
+    <a class="nav-item" data-go="stand">⚙ Стенд</a>
+    <div class="who">
+      <a data-go="profile" style="display:block;color:var(--ink);font-weight:700">admin</a>
+      <div class="muted">Администратор</div>
+      <div class="row" style="margin-top:.6rem"><button class="btn btn-sm">☀ Светлая тема</button><button class="btn btn-sm">EN</button><button class="btn btn-sm" data-go="login">Выйти</button></div>
+    </div>
+  </aside>
+  <main class="content">
+
+<!-- ---------------------------------------------------------------- ОБЗОР -->
+<section id="dashboard" class="screen" hidden>
+  <div class="page-head"><div><h1>Обзор</h1><p class="muted">Продажи и оплаты Bilim Academy</p></div>
+    <div class="row"><button class="btn btn-sm">+ Лид</button><button class="btn btn-sm">+ Задача</button></div></div>
+  <div class="grid g4" style="margin-bottom:1rem">
+    <div class="panel kpi"><div class="label">Клиенты</div><div class="value">330</div><div class="delta up">+29 за 30 дней</div></div>
+    <div class="panel kpi"><div class="label">Активные договоры</div><div class="value">108</div><div class="delta muted">25 черновиков</div></div>
+    <div class="panel kpi"><div class="label">Выручка за месяц</div><div class="value">816 167 ₸</div><div class="delta down">▼ 54% к прошлому</div></div>
+    <div class="panel kpi"><div class="label">Просрочено</div><div class="value">834 667 ₸</div><div class="delta" style="color:var(--warn)">24 платежа →</div></div>
+  </div>
+  <div class="grid g2" style="margin-bottom:1rem">
+    <div class="panel"><h3>Выручка по месяцам</h3>
+      <div class="bars">
+        <div class="bar">2509k<i style="height:100%"></i>июнь</div><div class="bar">2565k<i style="height:102%;max-height:100%"></i>июль</div>
+        <div class="bar">2687k<i style="height:100%"></i>авг.</div><div class="bar">2613k<i style="height:96%"></i>сент.</div>
+        <div class="bar">1771k<i style="height:66%"></i>окт.</div><div class="bar">816k<i style="height:30%"></i>нояб.</div>
+      </div></div>
+    <div class="stack">
+      <div class="panel"><h3>Воронка продаж</h3>
+        <ul class="list-plain"><li><span>Новые</span><strong>14</strong></li><li><span>В работе</span><strong>11</strong></li><li><span>Пробное занятие</span><strong>6</strong></li><li><span>Предложение</span><strong>4</strong></li><li><span class="muted">Конверсия за 30 дней</span><strong class="up">31%</strong></li></ul></div>
+      <div class="panel"><h3>Популярные курсы</h3>
+        <ul class="list-plain"><li><span>PY-201 Python: автоматизация</span><strong>35</strong></li><li><span>WEB-201 Веб-разработка</span><strong>32</strong></li><li><span>PM-150 Управление проектами</span><strong>31</strong></li></ul></div>
+    </div>
+  </div>
+  <div class="grid g2e">
+    <div class="panel"><div class="panel-head"><h3>Последние оплаты</h3><a>Все оплаты →</a></div>
+      <ul class="list-plain">
+        <li><div><a>Данияр Ибраев</a><div class="muted" style="font-size:.78rem">BA-2026-0066 · 23.11.2026</div></div><span class="badge ok">Оплачено</span><strong class="num">9 500 ₸</strong></li>
+        <li><div><a>Дмитрий Искаков</a><div class="muted" style="font-size:.78rem">BA-2026-0031 · 23.11.2026</div></div><span class="badge ok">Оплачено</span><strong class="num">117 000 ₸</strong></li>
+        <li><div><a>Анна Осипова</a><div class="muted" style="font-size:.78rem">BA-2026-0032 · 23.11.2026</div></div><span class="badge muted">Возврат</span><strong class="num">28 333 ₸</strong></li>
+      </ul></div>
+    <div class="panel"><div class="panel-head"><h3>Мои задачи на сегодня</h3><a data-go="tasks">Все задачи →</a></div>
+      <ul class="list-plain">
+        <li><span><input type="checkbox" /> Позвонить Айгуль Ким</span><span class="badge danger">просрочена</span></li>
+        <li><span><input type="checkbox" /> Выставить счёт ТОО «Алем»</span><span class="badge warn">сегодня</span></li>
+        <li><span><input type="checkbox" /> Подтвердить пробное занятие</span><span class="badge info">завтра</span></li>
+      </ul></div>
+  </div>
+</section>
+
+<!-- ---------------------------------------------------------------- КЛИЕНТЫ -->
+<section id="clients" class="screen" hidden>
+  <div class="page-head"><div><h1>Клиенты</h1><p class="muted">330 клиентов · поиск по имени и ИИН</p></div>
+    <div class="row"><button class="btn btn-sm">Экспорт CSV</button><button class="btn btn-sm">Экспорт XLSX</button><button class="btn btn-primary">+ Клиент</button></div></div>
+  <div class="row" style="margin-bottom:1rem"><input placeholder="Поиск: имя или ИИН" style="min-width:300px" /><select><option>Все менеджеры</option></select><div class="chips"><button class="chip active">Все</button><button class="chip">С договором</button><button class="chip">С просрочкой</button></div></div>
+  <div class="panel" style="padding:.4rem 1rem">
+    <table class="table"><thead><tr><th>Клиент</th><th>ИИН</th><th>Телефон</th><th>Менеджер</th><th class="num">Договоров</th><th></th></tr></thead><tbody>
+      <tr><td><a data-go="client">Айгуль Нурланова</a></td><td class="nowrap">9101••••••••</td><td class="nowrap">+7 701 123 45 67</td><td>aliya</td><td class="num">2</td><td class="num"><span class="badge warn">просрочка</span></td></tr>
+      <tr><td><a data-go="client">Ерлан Касымов</a></td><td class="nowrap">8805••••••••</td><td class="nowrap">+7 702 234 56 78</td><td>manager</td><td class="num">1</td><td class="num"><span class="badge ok">всё оплачено</span></td></tr>
+      <tr><td><a data-go="client">Дана Сейтова</a></td><td class="nowrap">0003••••••••</td><td class="nowrap">+7 703 345 67 89</td><td>daniyar</td><td class="num">0</td><td class="num"><span class="badge muted">нет договоров</span></td></tr>
+      <tr><td><a data-go="client">Нурлан Абдуллин</a></td><td class="nowrap">9507••••••••</td><td class="nowrap">+7 704 456 78 90</td><td>manager</td><td class="num">3</td><td class="num"><span class="badge info">рассрочка</span></td></tr>
+    </tbody></table>
+    <div class="row between" style="padding:.8rem .4rem .4rem"><span class="muted">Стр. 1 / 17 · 330</span><div class="row"><button class="btn btn-sm" disabled>Назад</button><button class="btn btn-sm">Вперёд</button></div></div>
+  </div>
+</section>
+
+<!-- ---------------------------------------------------------------- КАРТОЧКА КЛИЕНТА -->
+<section id="client" class="screen" hidden>
+  <div class="page-head"><div><h1>Айгуль Нурланова</h1><p class="muted"><a data-go="clients">← Клиенты</a> · менеджер aliya</p></div>
+    <div class="row"><button class="btn btn-sm">+ Задача</button><button class="btn btn-sm">Записать на курс</button><button class="btn btn-primary">Оформить договор</button></div></div>
+  <div class="grid g2e" style="margin-bottom:1rem">
+    <div class="panel"><h3>Профиль</h3><dl class="dl"><dt>ИИН</dt><dd>910112•••••8</dd><dt>Телефон</dt><dd>+7 701 123 45 67</dd><dt>E-mail</dt><dd>aigul.n@example.kz</dd><dt>Дата рождения</dt><dd>12.01.1991</dd><dt>Налоговый статус</dt><dd><span class="badge ok">ЭСФ активен</span></dd></dl></div>
+    <div class="panel"><h3>Финансы</h3><dl class="dl"><dt>Договоров</dt><dd>2</dd><dt>Сумма</dt><dd>400 000 ₸</dd><dt>Оплачено</dt><dd>260 000 ₸</dd></dl><div class="progress" style="margin-top:.9rem"><span style="width:65%"></span></div><p class="muted" style="margin:.4rem 0 0;font-size:.82rem">65% оплачено · ближайший платёж 14.12.2026</p></div>
+  </div>
+  <div class="tabs"><button>Договоры</button><button>Записи на курсы</button><button>Заметки</button><button class="active">Документы</button></div>
+  <div class="grid g2">
+    <div class="panel" style="padding:.4rem 1rem"><table class="table"><thead><tr><th>Файл</th><th>Тип</th><th>Размер</th><th>Загружен</th><th></th></tr></thead><tbody>
+      <tr><td><a>passport-scan.pdf</a></td><td><span class="badge info">паспорт</span></td><td class="nowrap">1,2 МБ</td><td class="nowrap">12.11.2026</td><td class="num"><button class="btn btn-sm btn-danger">Удалить</button></td></tr>
+      <tr><td><a>BA-2026-0066-signed.pdf</a></td><td><span class="badge ok">договор</span></td><td class="nowrap">640 КБ</td><td class="nowrap">14.11.2026</td><td class="num"><button class="btn btn-sm btn-danger">Удалить</button></td></tr>
+      <tr><td><a>kaspi-receipt.png</a></td><td><span class="badge muted">чек</span></td><td class="nowrap">220 КБ</td><td class="nowrap">23.11.2026</td><td class="num"><button class="btn btn-sm btn-danger">Удалить</button></td></tr>
+    </tbody></table></div>
+    <div class="panel"><h3>Загрузить документ</h3><div class="drop">Перетащите файл сюда или <a>выберите</a><br><span style="font-size:.8rem">PDF, PNG, JPEG, WebP · до 5 МБ</span></div>
+      <label class="field" style="margin-top:.9rem"><span>Тип документа</span><select><option>Паспорт</option><option>Договор</option><option>Чек</option><option>Другое</option></select></label><button class="btn btn-primary">Загрузить</button></div>
+  </div>
+</section>
+
+<!-- ---------------------------------------------------------------- ДОГОВОРЫ -->
+<section id="contracts" class="screen" hidden>
+  <div class="page-head"><div><h1>Договоры</h1><p class="muted">193 договора</p></div></div>
+  <div class="row" style="margin-bottom:1rem"><input placeholder="Номер или клиент" style="min-width:260px" /><div class="chips"><button class="chip active">Все</button><button class="chip">Черновик</button><button class="chip">Активные</button><button class="chip">Завершены</button><button class="chip">С просрочкой</button></div></div>
+  <div class="panel" style="padding:.4rem 1rem"><table class="table"><thead><tr><th>Номер</th><th>Клиент</th><th>Статус</th><th class="num">Сумма</th><th>Оплата</th><th>След. платёж</th></tr></thead><tbody>
+    <tr><td><a data-go="contract">BA-2026-0066</a></td><td>Данияр Ибраев</td><td><span class="badge ok">активен</span></td><td class="num">114 000 ₸</td><td style="width:160px"><div class="progress"><span style="width:8%"></span></div></td><td class="nowrap">14.12.2026</td></tr>
+    <tr><td><a data-go="contract">BA-2026-0031</a></td><td>Дмитрий Искаков</td><td><span class="badge warn">просрочка</span></td><td class="num">351 000 ₸</td><td><div class="progress"><span style="width:33%"></span></div></td><td class="nowrap" style="color:var(--danger)">14.09.2026</td></tr>
+    <tr><td><a data-go="contract">BA-2026-0032</a></td><td>Анна Осипова</td><td><span class="badge muted">черновик</span></td><td class="num">85 000 ₸</td><td><div class="progress"><span style="width:0"></span></div></td><td>—</td></tr>
+  </tbody></table></div>
+</section>
+
+<!-- ---------------------------------------------------------------- КАРТОЧКА ДОГОВОРА -->
+<section id="contract" class="screen" hidden>
+  <div class="page-head"><div><h1>BA-2026-0066 <span class="badge ok" style="vertical-align:middle">активен</span></h1><p class="muted"><a data-go="contracts">← Договоры</a> · Данияр Ибраев</p></div>
+    <div class="row"><button class="btn btn-sm">🔗 Ссылка для клиента</button><button class="btn btn-sm">Выгрузка в 1С</button><button class="btn btn-primary">Принять оплату</button></div></div>
+  <div class="grid g2e">
+    <div class="panel"><h3>График платежей</h3><table class="table"><thead><tr><th>№</th><th>Срок</th><th class="num">Сумма</th><th>Статус</th></tr></thead><tbody>
+      <tr><td>1</td><td>14.10.2026</td><td class="num">9 500 ₸</td><td><span class="badge ok">оплачен</span></td></tr><tr><td>2</td><td>14.11.2026</td><td class="num">9 500 ₸</td><td><span class="badge danger">просрочен</span></td></tr><tr><td>3</td><td>14.12.2026</td><td class="num">9 500 ₸</td><td><span class="badge muted">запланирован</span></td></tr></tbody></table></div>
+    <div class="panel"><h3>Оплаты</h3><table class="table"><thead><tr><th>Дата</th><th class="num">Сумма</th><th>Статус</th><th></th></tr></thead><tbody>
+      <tr><td>23.11.2026</td><td class="num">9 500 ₸</td><td><span class="badge ok">оплачено</span></td><td class="num"><button class="btn btn-sm">Возврат</button></td></tr>
+      <tr><td>20.10.2026</td><td class="num">9 500 ₸</td><td><span class="badge muted">возврат 4 000 ₸</span></td><td class="num"><button class="btn btn-sm">Возврат</button></td></tr></tbody></table></div>
+  </div>
+  <div class="panel" style="margin-top:1rem"><div class="modal-back"><div class="modal"><div class="row between"><h3 style="margin:0">Возврат платежа</h3><span class="muted">✕</span></div>
+    <p class="muted" style="font-size:.88rem">Платёж 23.11.2026 · 9 500 ₸. Менеджер может вернуть до 100 000 ₸ за операцию.</p>
+    <label class="field"><span>Сумма возврата, ₸</span><input value="4 000" /></label><label class="field"><span>Причина</span><input value="Перенос на другой поток" /></label>
+    <div class="row end"><button class="btn">Отмена</button><button class="btn btn-primary">Вернуть</button></div></div></div>
+    <p class="muted" style="margin:.7rem 0 0;font-size:.8rem">↑ пример модального окна</p></div>
+</section>
+
+<!-- ---------------------------------------------------------------- ОПЛАТЫ -->
+<section id="payments" class="screen" hidden>
+  <div class="page-head"><div><h1>Оплаты</h1><p class="muted">Журнал операций · итого 12 480 000 ₸</p></div></div>
+  <div class="row" style="margin-bottom:1rem"><input placeholder="Номер или клиент" style="min-width:260px" /><div class="chips"><button class="chip active">Все</button><button class="chip">Оплачено</button><button class="chip">Отклонено</button><button class="chip">Возврат</button></div></div>
+  <div class="panel" style="padding:.4rem 1rem"><table class="table"><thead><tr><th>Дата</th><th>Договор</th><th>Клиент</th><th>Способ</th><th>Статус</th><th class="num">Сумма</th></tr></thead><tbody>
+    <tr><td class="nowrap">23.11.2026 16:08</td><td><a>BA-2026-0066</a></td><td>Данияр Ибраев</td><td>Kaspi</td><td><span class="badge ok">оплачено</span></td><td class="num">9 500 ₸</td></tr>
+    <tr><td class="nowrap">23.11.2026 15:17</td><td><a>BA-2026-0031</a></td><td>Дмитрий Искаков</td><td>Карта •• 4412</td><td><span class="badge danger">отклонено</span></td><td class="num">117 000 ₸</td></tr>
+  </tbody></table></div>
+</section>
+
+<!-- ---------------------------------------------------------------- КУРСЫ -->
+<section id="courses" class="screen" hidden>
+  <div class="page-head"><div><h1>Курсы</h1><p class="muted">Каталог и пакеты</p></div></div>
+  <div class="grid g3">
+    <div class="panel"><div class="row between"><strong>PY-101</strong><span class="pill">активен</span></div><p style="margin:.4rem 0">Python для аналитиков</p><div class="muted">Базовый Python</div><div class="value" style="font-family:var(--display);font-size:1.4rem;margin-top:.6rem">120 000 ₸</div></div>
+    <div class="panel"><div class="row between"><strong>WEB-201</strong><span class="pill">активен</span></div><p style="margin:.4rem 0">Веб-разработка</p><div class="muted">HTML/CSS/JS + FastAPI</div><div style="font-family:var(--display);font-size:1.4rem;margin-top:.6rem">180 000 ₸</div></div>
+    <div class="panel"><div class="row between"><strong>PACK-START</strong><span class="pill">пакет</span></div><p style="margin:.4rem 0">Стартовый пакет Bilim</p><div class="muted">PY-101 + DATA-110</div><div style="font-family:var(--display);font-size:1.4rem;margin-top:.6rem">280 000 ₸</div></div>
+  </div>
+</section>
+
+<!-- ---------------------------------------------------------------- ЛИДЫ (НОВОЕ) -->
+<section id="leads" class="screen" hidden>
+  <div class="page-head"><div><h1>Лиды</h1><p class="muted">Воронка продаж · 38 активных · конверсия за 30 дней 31%</p></div>
+    <div class="row"><div class="chips"><button class="chip active">Доска</button><button class="chip">Список</button></div><button class="btn btn-sm">Экспорт CSV</button><button class="btn btn-primary">+ Лид</button></div></div>
+  <div class="row" style="margin-bottom:1rem"><input placeholder="Имя, телефон, e-mail" style="min-width:280px" /><select><option>Все источники</option><option>Сайт</option><option>Instagram</option><option>Рекомендация</option></select><select><option>Сортировка: новые сверху</option><option>По имени</option></select></div>
+  <div class="kanban">
+    <div class="col"><div class="col-head"><span>Новые</span><span class="pill">14</span></div>
+      <div class="card"><strong>Мадина Оразова</strong><div class="muted">Python для аналитиков</div><div class="meta"><span class="badge info">Instagram</span><span>сегодня</span></div></div>
+      <div class="card"><strong>Ильяс Ким</strong><div class="muted">Веб-разработка</div><div class="meta"><span class="badge info">Сайт</span><span>вчера</span></div></div></div>
+    <div class="col"><div class="col-head"><span>В работе</span><span class="pill">11</span></div>
+      <div class="card"><strong>Тимур Ибраев</strong><div class="muted">Основы кибербезопасности</div><div class="meta"><span class="badge warn">Звонок</span><span>2 дня</span></div></div></div>
+    <div class="col"><div class="col-head"><span>Пробное</span><span class="pill">6</span></div>
+      <div class="card"><strong>Жанна Муратова</strong><div class="muted">Данные и SQL</div><div class="meta"><span class="badge ok">Рекомендация</span><span>завтра 18:00</span></div></div></div>
+    <div class="col"><div class="col-head"><span>Предложение</span><span class="pill">4</span></div>
+      <div class="card"><strong>Руслан Бекенов</strong><div class="muted">Пакет «Старт» · 280 000 ₸</div><div class="meta"><span class="badge info">Сайт</span><span>3 дня</span></div></div></div>
+    <div class="col"><div class="col-head"><span>Успешно</span><span class="pill">3</span></div>
+      <div class="card"><strong>Асем Оспанова</strong><div class="muted">→ клиент №331</div><div class="meta"><span class="badge ok">конвертирован</span><span>23.11</span></div></div></div>
+  </div>
+</section>
+
+<!-- ---------------------------------------------------------------- ЗАДАЧИ (НОВОЕ) -->
+<section id="tasks" class="screen" hidden>
+  <div class="page-head"><div><h1>Задачи</h1><p class="muted">8 открытых · 3 просрочены</p></div>
+    <div class="row"><div class="chips"><button class="chip active">Мои</button><button class="chip">Все</button><button class="chip">Просроченные</button><button class="chip">Выполненные</button></div><button class="btn btn-primary">+ Задача</button></div></div>
+  <div class="grid g2">
+    <div class="panel" style="padding:.3rem .6rem">
+      <div class="task sel"><input type="checkbox" /><div><div class="t"><strong>Позвонить Айгуль Ким</strong></div><div class="muted" style="font-size:.8rem">Клиент: Айгуль Ким · от 20.11</div></div><div class="row"><span class="badge danger">просрочена</span><span class="badge warn">высокий</span></div></div>
+      <div class="task"><input type="checkbox" /><div><div class="t"><strong>Выставить счёт ТОО «Алем»</strong></div><div class="muted" style="font-size:.8rem">Сегодня</div></div><span class="badge muted">обычный</span></div>
+      <div class="task"><input type="checkbox" /><div><div class="t"><strong>Подтвердить пробное занятие</strong></div><div class="muted" style="font-size:.8rem">Жанна Муратова · завтра</div></div><span class="badge muted">обычный</span></div>
+      <div class="task done"><input type="checkbox" checked /><div><div class="t"><strong>Отправить договор на подпись</strong></div><div class="muted" style="font-size:.8rem">Выполнена 22.11</div></div><span class="badge ok">готово</span></div>
+    </div>
+    <div class="panel"><div class="row between"><h3 style="margin:0">Позвонить Айгуль Ким</h3><span class="badge danger">просрочена</span></div>
+      <dl class="dl" style="margin:.8rem 0"><dt>Исполнитель</dt><dd>aliya</dd><dt>Срок</dt><dd>20.11.2026</dd><dt>Клиент</dt><dd><a>Айгуль Ким</a></dd></dl>
+      <p class="muted" style="font-size:.88rem">Уточнить платёж №1 по рассрочке и предложить перенос срока.</p>
+      <h3 style="margin-top:1.1rem">Комментарии</h3>
+      <div class="comment"><strong>aliya</strong> <span class="muted">· 21.11</span><div>Не дозвонилась, написала в WhatsApp.</div></div>
+      <div class="row"><input placeholder="Комментарий…" style="flex:1" /><button class="btn btn-primary">Отправить</button></div></div>
+  </div>
+</section>
+
+<!-- ---------------------------------------------------------------- ПОЛЬЗОВАТЕЛИ (НОВОЕ) -->
+<section id="users" class="screen" hidden>
+  <div class="page-head"><div><h1>Пользователи</h1><p class="muted">Сотрудники и роли</p></div><button class="btn btn-primary">+ Пользователь</button></div>
+  <div class="panel" style="padding:.4rem 1rem"><table class="table"><thead><tr><th>Сотрудник</th><th>E-mail</th><th>Роль</th><th class="num">Клиентов</th><th class="num">Скидка до</th><th>Последний вход</th><th>Статус</th><th></th></tr></thead><tbody>
+    <tr><td><strong>admin</strong><div class="muted" style="font-size:.78rem">Администратор</div></td><td>admin@example.com</td><td><span class="badge info">admin</span></td><td class="num">—</td><td class="num">100%</td><td class="nowrap">сегодня 18:40</td><td><span class="badge ok">активен</span></td><td class="num"><button class="btn btn-sm">Изменить</button></td></tr>
+    <tr><td><strong>aliya</strong><div class="muted" style="font-size:.78rem">Алия Серикова</div></td><td>aliya@example.com</td><td><span class="badge muted">manager</span></td><td class="num">112</td><td class="num">15%</td><td class="nowrap">сегодня 17:02</td><td><span class="badge ok">активен</span></td><td class="num"><button class="btn btn-sm">Изменить</button></td></tr>
+    <tr><td><strong>daniyar</strong><div class="muted" style="font-size:.78rem">Данияр Ахметов</div></td><td>daniyar@example.com</td><td><span class="badge muted">manager</span></td><td class="num">98</td><td class="num">10%</td><td class="nowrap">вчера</td><td><span class="badge danger">отключён</span></td><td class="num"><button class="btn btn-sm">Изменить</button></td></tr>
+  </tbody></table></div>
+  <div class="panel" style="margin-top:1rem"><div class="modal-back"><div class="modal"><div class="row between"><h3 style="margin:0">Новый пользователь</h3><span class="muted">✕</span></div>
+    <div class="grid g2e" style="margin-top:.8rem"><label class="field"><span>Логин</span><input value="nurlan" /></label><label class="field"><span>Роль</span><select><option>manager</option></select></label></div>
+    <label class="field"><span>ФИО</span><input value="Нурлан Касенов" /></label><label class="field"><span>E-mail</span><input value="nurlan@example.com" /></label>
+    <p class="muted" style="font-size:.82rem">Временный пароль будет показан один раз после создания.</p>
+    <div class="row end"><button class="btn">Отмена</button><button class="btn btn-primary">Создать</button></div></div></div></div>
+</section>
+
+<!-- ---------------------------------------------------------------- ЖУРНАЛ (НОВОЕ) -->
+<section id="audit" class="screen" hidden>
+  <div class="page-head"><div><h1>Журнал действий</h1><p class="muted">Кто и что делал в системе</p></div><button class="btn btn-sm">Экспорт CSV</button></div>
+  <div class="row" style="margin-bottom:1rem"><input placeholder="Поиск по тексту" style="min-width:260px" /><select><option>Все действия</option><option>auth.login</option><option>payment.refunded</option></select><select><option>Все пользователи</option></select></div>
+  <div class="panel" style="padding:.4rem 1rem"><table class="table"><thead><tr><th>Время</th><th>Пользователь</th><th>Действие</th><th>Подробности</th><th>Запрос</th></tr></thead><tbody>
+    <tr><td class="nowrap">23.11 18:40</td><td>admin</td><td><span class="badge ok">auth.login</span></td><td>ip=127.0.0.1</td><td class="muted nowrap">3f9a…c1</td></tr>
+    <tr><td class="nowrap">23.11 18:12</td><td>aliya</td><td><span class="badge warn">payment.refunded</span></td><td>payment=8812 amount=4000</td><td class="muted nowrap">a71d…02</td></tr>
+    <tr><td class="nowrap">23.11 17:55</td><td>—</td><td><span class="badge danger">auth.login_failed</span></td><td>username=<mark style="background:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--ink)">admin</mark> ip=203.0.113.40</td><td class="muted nowrap">be40…9f</td></tr>
+    <tr><td class="nowrap">23.11 17:10</td><td>manager</td><td><span class="badge info">document.uploaded</span></td><td>client=12 name=passport.pdf size=1204332</td><td class="muted nowrap">c0de…55</td></tr>
+  </tbody></table></div>
+</section>
+
+<!-- ---------------------------------------------------------------- ПРОФИЛЬ (НОВОЕ) -->
+<section id="profile" class="screen" hidden>
+  <div class="page-head"><div><h1>Профиль</h1><p class="muted">admin · Администратор</p></div></div>
+  <div class="grid g2e" style="margin-bottom:1rem">
+    <div class="panel"><h3>Личные данные</h3>
+      <label class="field"><span>ФИО</span><input value="Администратор системы" /></label><label class="field"><span>E-mail</span><input value="admin@example.com" /></label><label class="field"><span>Телефон</span><input value="+7 700 000 00 00" /></label>
+      <label class="field"><span>Webhook для уведомлений</span><input placeholder="https://" /></label>
+      <div class="row"><button class="btn btn-primary">Сохранить</button><button class="btn">Проверить webhook</button><span class="toast" style="margin-left:auto">✓ Сохранено</span></div></div>
+    <div class="panel"><h3>Смена пароля</h3>
+      <label class="field"><span>Текущий пароль</span><input type="password" /></label><label class="field"><span>Новый пароль</span><input type="password" /></label>
+      <p class="muted" style="font-size:.82rem;margin-top:0">Не короче 10 символов, буква и цифра, без имени пользователя.</p><button class="btn btn-primary">Сменить пароль</button></div>
+  </div>
+  <div class="panel" style="padding:.4rem 1rem"><div class="panel-head" style="padding-top:.6rem"><h3>Активные сессии</h3></div><table class="table"><thead><tr><th>Устройство</th><th>IP</th><th>Последняя активность</th><th></th></tr></thead><tbody>
+    <tr><td>Chrome · Windows <span class="badge ok">эта сессия</span></td><td>127.0.0.1</td><td>сейчас</td><td></td></tr>
+    <tr><td>Firefox · Android</td><td>203.0.113.40</td><td>вчера 22:14</td><td class="num"><button class="btn btn-sm btn-danger">Завершить</button></td></tr></tbody></table></div>
+</section>
+
+<!-- ---------------------------------------------------------------- СТЕНД (ПАНЕЛЬ ФЕЙКОВЫХ ЛОГОВ) -->
+<section id="stand" class="screen" hidden>
+  <div class="page-head"><div><h1>Стенд</h1><p class="muted">Режимы и генерация событий для CSIP</p></div><div class="chips"><button class="chip active">clean</button><button class="chip">experiment</button><button class="chip">vuln</button></div></div>
+  <div class="mock-note">Макет: часть возможностей (темп отправки, кампании, история) пока не реализована в backend.</div>
+  <div class="panel" style="margin-bottom:1rem"><div class="panel-head"><h3>Параметры отправки</h3><span class="muted" style="font-size:.82rem">действуют на все заготовки ниже</span></div>
+    <div class="grid g3">
+      <label class="field"><span>Событий в серии: <b>8</b></span><input type="range" min="1" max="20" value="8" /></label>
+      <label class="field"><span>Растянуть по времени: <b>30 с</b></span><input type="range" min="0" max="120" value="30" /></label>
+      <label class="field"><span>IP источника</span><input placeholder="по умолчанию — адрес запроса" /></label></div>
+    <label class="row" style="font-size:.9rem"><input type="checkbox" checked /> Добавлять фоновый «нормальный» трафик (info), чтобы атака не выглядела единственной</label></div>
+  <div class="panel" style="margin-bottom:1rem"><div class="panel-head"><h3>Заготовки атак</h3><div class="chips"><button class="chip active">Все</button><button class="chip">Вход</button><button class="chip">Данные</button><button class="chip">Файлы</button><button class="chip">Платежи</button></div></div>
+    <div class="sim-grid">
+      <div class="sim-card"><div class="row between"><strong>Brute Force</strong><span class="pill">T1110</span></div><p>Серия неудачных входов с одного адреса.</p><div class="row"><button class="btn btn-primary btn-sm">Симулировать</button><button class="btn btn-sm">1 событие</button></div></div>
+      <div class="sim-card"><div class="row between"><strong>Перебор id задач (IDOR)</strong><span class="pill">T1087</span></div><p>Последовательные запросы чужих задач и комментариев.</p><div class="row"><button class="btn btn-primary btn-sm">Симулировать</button><button class="btn btn-sm">1 событие</button></div></div>
+      <div class="sim-card"><div class="row between"><strong>Инъекция в sort</strong><span class="pill">T1190</span></div><p>Подстановка SQL в параметр сортировки лидов.</p><div class="row"><button class="btn btn-primary btn-sm">Симулировать</button><button class="btn btn-sm">1 событие</button></div></div>
+      <div class="sim-card"><div class="row between"><strong>Опасные загрузки</strong><span class="pill">T1105</span></div><p>.html / .svg и двойные расширения в документах клиента.</p><div class="row"><button class="btn btn-primary btn-sm">Симулировать</button><button class="btn btn-sm">1 событие</button></div></div>
+      <div class="sim-card"><div class="row between"><strong>Перебор ссылок на договор</strong><span class="pill">T1110</span></div><p>Много 404 на публичной ссылке с разными X-Forwarded-For.</p><div class="row"><button class="btn btn-primary btn-sm">Симулировать</button><button class="btn btn-sm">1 событие</button></div></div>
+      <div class="sim-card"><div class="row between"><strong>Дробление возвратов</strong><span class="pill">T1565</span></div><p>Много малых возвратов по одному платежу.</p><div class="row"><button class="btn btn-primary btn-sm">Симулировать</button><button class="btn btn-sm">1 событие</button></div></div>
+    </div></div>
+  <div class="panel" style="margin-bottom:1rem"><div class="panel-head"><h3>Кампании</h3><span class="muted" style="font-size:.82rem">цепочка сценариев с паузами</span></div>
+    <div class="grid g2e">
+      <div class="sim-card"><strong>Захват аккаунта менеджера</strong><div class="camp"><span class="step">1</span><span>Разведка: перебор логинов</span><span class="step">2</span><span>Brute force</span><span class="step">3</span><span>Вход с нового IP</span><span class="step">4</span><span>Массовая выгрузка клиентов</span></div><button class="btn btn-primary btn-sm" style="align-self:flex-start">Запустить кампанию</button></div>
+      <div class="sim-card"><strong>Мошенничество с возвратами</strong><div class="camp"><span class="step">1</span><span>Вход менеджера</span><span class="step">2</span><span>Серия малых возвратов</span><span class="step">3</span><span>Выгрузка журнала платежей</span></div><button class="btn btn-primary btn-sm" style="align-self:flex-start">Запустить кампанию</button></div></div></div>
+  <div class="grid g2">
+    <div class="panel"><div class="panel-head"><h3>Свой лог</h3><select style="padding:.3rem .6rem"><option>Шаблон: —</option><option>Отказ в доступе 403</option><option>SQL-ошибка 500</option><option>Подозрительный User-Agent</option></select></div>
+      <label class="field"><span>Сообщение *</span><textarea rows="2" placeholder="Например: repeated 403 on /api/admin after role change"></textarea></label>
+      <div class="grid g4"><label class="field"><span>level</span><select><option>warning</option></select></label><label class="field"><span>method</span><select><option>POST</option></select></label><label class="field"><span>status</span><input value="500" /></label><label class="field"><span>count</span><input value="1" /></label></div>
+      <div class="row"><button class="btn btn-primary">Отправить лог</button><button class="btn">Очистить</button></div></div>
+    <div class="panel"><div class="panel-head"><h3>История отправок</h3><button class="btn btn-sm">Очистить</button></div>
+      <ul class="list-plain"><li><span>Brute Force × 8</span><span class="muted">18:41 · 30 с</span></li><li><span>Инъекция в sort × 4</span><span class="muted">18:35</span></li><li><span>Свой лог × 1</span><span class="muted">18:20</span></li></ul></div>
+  </div>
+</section>
+
+<!-- ---------------------------------------------------------------- ТОКЕНЫ -->
+<section id="tokens" class="screen" hidden>
+  <div class="page-head"><div><h1>Дизайн-токены</h1><p class="muted">Справочник: переменные тёмной темы и базовые компоненты</p></div></div>
+  <div class="panel" style="margin-bottom:1rem"><h3>Цвета</h3>
+    <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(130px,1fr))">
+      <div class="sw"><i style="background:var(--bg)"></i><b>--bg</b><span>#212121</span></div><div class="sw"><i style="background:var(--bg-elev)"></i><b>--bg-elev</b><span>#2b2b2b</span></div>
+      <div class="sw"><i style="background:var(--field)"></i><b>--field</b><span>#383838</span></div><div class="sw"><i style="background:var(--sidebar)"></i><b>--sidebar</b><span>#1a1a1a</span></div>
+      <div class="sw"><i style="background:var(--hover)"></i><b>--hover</b><span>#303030</span></div><div class="sw"><i style="background:var(--line)"></i><b>--line</b><span>#3d3d3d</span></div>
+      <div class="sw"><i style="background:var(--ink)"></i><b>--ink</b><span>#ececec</span></div><div class="sw"><i style="background:var(--muted)"></i><b>--muted</b><span>#a3a3a3</span></div>
+      <div class="sw"><i style="background:var(--accent)"></i><b>--accent</b><span>#aee8fd</span></div><div class="sw"><i style="background:var(--accent-hover)"></i><b>--accent-hover</b><span>#103542</span></div>
+      <div class="sw"><i style="background:var(--ok)"></i><b>--ok</b><span>#6fd39b</span></div><div class="sw"><i style="background:var(--warn)"></i><b>--warn</b><span>#e6b86a</span></div>
+      <div class="sw"><i style="background:var(--danger)"></i><b>--danger</b><span>#ff8080</span></div><div class="sw"><i style="background:var(--info)"></i><b>--info</b><span>#7fc4e8</span></div>
+    </div></div>
+  <div class="grid g2e">
+    <div class="panel"><h3>Типографика</h3><div style="font-family:var(--display);font-size:1.75rem">Заголовок страницы — Source Serif 4</div><div style="font-family:var(--display);font-size:1.7rem;margin:.4rem 0">816 167 ₸</div><p style="margin:.4rem 0">Основной текст — Manrope 15px / 1.45</p><p class="muted" style="margin:0;font-size:.85rem">Вторичный текст — Manrope 13px, цвет --muted</p></div>
+    <div class="panel"><h3>Кнопки и статусы</h3><div class="row" style="margin-bottom:.8rem"><button class="btn btn-primary">Основная</button><button class="btn">Обычная</button><button class="btn btn-sm">Малая</button><button class="btn btn-danger">Удалить</button></div>
+      <div class="row"><span class="badge ok">оплачено</span><span class="badge info">рассрочка</span><span class="badge warn">просрочка</span><span class="badge danger">отклонено</span><span class="badge muted">черновик</span><span class="pill">T1110</span></div>
+      <div class="row" style="margin-top:.8rem"><input placeholder="Поле ввода" /><select><option>Список</option></select></div></div>
+  </div>
+</section>
+
+  </main>
+</div>
+
+<!-- ===================================================================================== переключатель экранов макета -->
+<nav id="switcher" style="position:fixed;right:12px;bottom:12px;z-index:50;background:var(--bg-elev);border:1px solid var(--line);border-radius:10px;padding:.5rem;box-shadow:var(--shadow);max-width:340px;font-size:.78rem">
+  <div class="muted" style="margin:0 .3rem .35rem">Экраны макета</div>
+  <div class="chips" id="switch-chips"></div>
+</nav>
+
+<script>
+const SCREENS = [
+  ["login","Вход"],["dashboard","Обзор"],["clients","Клиенты"],["client","Карточка клиента"],["contracts","Договоры"],["contract","Карточка договора"],
+  ["payments","Оплаты"],["courses","Курсы"],["leads","Лиды ★"],["tasks","Задачи ★"],["users","Пользователи ★"],["audit","Журнал ★"],["profile","Профиль ★"],["stand","Стенд ★"],["tokens","Токены"]
+];
+const NAV_ALIAS = { client: "clients", contract: "contracts" };
+const chips = document.getElementById("switch-chips");
+SCREENS.forEach(([id, label]) => { const b = document.createElement("button"); b.className = "chip"; b.dataset.go = id; b.textContent = label; chips.appendChild(b); });
+function show(id) {
+  if (!document.getElementById(id)) id = "dashboard";
+  document.querySelectorAll(".screen").forEach(s => s.hidden = s.id !== id);
+  document.getElementById("app").hidden = id === "login";
+  const nav = NAV_ALIAS[id] || id;
+  document.querySelectorAll(".nav-item").forEach(a => a.classList.toggle("active", a.dataset.go === nav));
+  document.querySelectorAll("#switch-chips .chip").forEach(c => c.classList.toggle("active", c.dataset.go === id));
+  history.replaceState(null, "", "#" + id); window.scrollTo(0, 0);
+}
+document.addEventListener("click", e => { const t = e.target.closest("[data-go]"); if (t) { e.preventDefault(); show(t.dataset.go); } });
+show(location.hash.slice(1) || "dashboard");
+</script>
+</body>
+</html>

@@ -1,0 +1,5 @@
+.num {
+  font-family: var(--q-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

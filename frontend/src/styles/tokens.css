@@ -1,0 +1,140 @@
+/* =============================================================================
+   Qazaq CRM design tokens: "Steppe ledger".
+   A settlement desk's ledger: warm charcoal at night, paper by day. Chrome stays
+   neutral; amber-gold marks money and the one primary action, turquoise (көк)
+   marks links, selection and focus. Figures are mono with tabular numerals.
+   The lab register (Stand, Security / ML) is a terminal surface that stays dark
+   in both themes and carries a thin hazard rule.
+   Every custom property is prefixed --q-.
+   ============================================================================= */
+
+:root,
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* neutral ramp, warm charcoal */
+  --q-bg: #141311;
+  --q-surface: #1a1916;
+  --q-surface-2: #221f1b;
+  --q-sunken: #0f0e0c;
+  --q-hover: rgb(236 230 218 / 0.05);
+  --q-line: rgb(236 230 218 / 0.09);
+  --q-line-strong: rgb(236 230 218 / 0.18);
+  /* form control edge: >= 3:1 on bg, surface, surface-2 and sunken (WCAG 1.4.11) */
+  --q-control-border: #756d60;
+
+  /* text roles: primary, secondary, muted (muted keeps 4.5:1 on --q-bg) */
+  --q-ink: #ece6da;
+  --q-ink-2: #b0a898;
+  --q-ink-3: #8f8879;
+
+  /* money and the primary action */
+  --q-gold: #d9a441;
+  --q-gold-ink: #1b1405;
+  --q-gold-soft: rgb(217 164 65 / 0.12);
+
+  /* көк: links, selection, focus */
+  --q-kok: #5fb8ad;
+  --q-kok-soft: rgb(95 184 173 / 0.13);
+
+  /* semantic, toned to sit in the palette */
+  --q-ok: #8fb174;
+  --q-warn: #d6893a;
+  --q-danger: #e07a6a;
+  --q-focus: var(--q-kok);
+
+  --q-shadow: 0 8px 24px rgb(0 0 0 / 0.35);
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* neutral ramp, ledger paper */
+  --q-bg: #f3eee3;
+  --q-surface: #faf7f0;
+  --q-surface-2: #ece6d8;
+  --q-sunken: #e9e2d3;
+  --q-hover: rgb(31 28 23 / 0.04);
+  --q-line: rgb(31 28 23 / 0.11);
+  --q-line-strong: rgb(31 28 23 / 0.22);
+  --q-control-border: #857d6e;
+
+  --q-ink: #1f1c17;
+  --q-ink-2: #4f493f;
+  --q-ink-3: #6b6457;
+
+  --q-gold: #8a5a0f;
+  --q-gold-ink: #fffaf0;
+  --q-gold-soft: rgb(138 90 15 / 0.1);
+
+  --q-kok: #17716a;
+  --q-kok-soft: rgb(23 113 106 / 0.1);
+
+  --q-ok: #3d6a2f;
+  --q-warn: #94520f;
+  --q-danger: #a63a2e;
+
+  --q-shadow: 0 6px 18px rgb(31 28 23 / 0.12);
+}
+
+:root {
+  /* lab register: the same terminal in both themes */
+  --q-lab-bg: #0b0c0b;
+  --q-lab-surface: #121411;
+  --q-lab-ink: #cdd6c8;
+  --q-lab-dim: #8a9486;
+  --q-lab-line: rgb(205 214 200 / 0.12);
+  /* form control edge on the terminal: >= 3:1 on lab bg and lab surface */
+  --q-lab-control-border: #687064;
+  --q-lab-ok: #9cc58a;
+  --q-lab-warn: #e2b23c;
+  --q-lab-danger: #ef8b7a;
+  --q-hazard: #e2b23c;
+  --q-hazard-dark: #1a1a17;
+
+  /* type */
+  --q-font-ui: "Golos Text", system-ui, "Segoe UI", Roboto, sans-serif;
+  --q-font-display: "Literata", "PT Serif", Georgia, serif;
+  --q-font-mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  --q-text-xs: 12px;
+  --q-text-sm: 13px;
+  --q-text-md: 14px;
+  --q-text-lg: 16px;
+  --q-text-xl: 20px;
+  --q-text-2xl: 28px;
+  --q-text-3xl: 36px;
+
+  /* 4px grid */
+  --q-1: 4px;
+  --q-2: 8px;
+  --q-3: 12px;
+  --q-4: 16px;
+  --q-5: 20px;
+  --q-6: 24px;
+  --q-8: 32px;
+  --q-10: 40px;
+  --q-12: 48px;
+
+  /* radii: controls, panels */
+  --q-r-sm: 4px;
+  --q-r: 6px;
+  --q-r-lg: 10px;
+
+  /* the signature: an accountant's double rule under headers and totals */
+  --q-double-rule: 3px double var(--q-line-strong);
+
+  /* motion: one curve, two durations */
+  --q-ease: cubic-bezier(0.2, 0, 0, 1);
+  --q-dur-fast: 120ms;
+  --q-dur: 180ms;
+
+  --q-sidebar: 248px;
+  --q-content-max: 1480px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --q-dur-fast: 0ms;
+    --q-dur: 0ms;
+  }
+}

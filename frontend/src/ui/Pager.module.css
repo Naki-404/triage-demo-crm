@@ -1,0 +1,19 @@
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--q-4);
+  padding-top: var(--q-3);
+}
+
+.range {
+  font-family: var(--q-font-mono);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-3);
+}
+
+.buttons {
+  display: flex;
+  gap: var(--q-1);
+}

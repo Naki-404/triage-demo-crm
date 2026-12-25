@@ -1,0 +1,182 @@
+/* The Stand screen in the lab register: lab tokens only, mono type, the hazard rule comes from LabSurface. */
+
+.console {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-1);
+  margin-bottom: var(--q-6);
+  padding: var(--q-3) var(--q-5);
+  border: 1px solid var(--q-lab-line);
+  border-radius: var(--q-r-lg);
+  background: var(--q-lab-bg);
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-sm);
+  color-scheme: dark;
+}
+
+.rid {
+  color: var(--q-lab-dim);
+  overflow-wrap: anywhere;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  align-items: start;
+  gap: var(--q-6);
+}
+
+.main,
+.rail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-6);
+  min-width: 0;
+}
+
+/* attack presets */
+.scenarios {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: var(--q-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.scenario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-2);
+  padding: var(--q-4);
+  border: 1px solid var(--q-lab-line);
+  border-radius: var(--q-r);
+  background: var(--q-lab-surface);
+}
+
+.scenarioHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--q-3);
+}
+
+.scenarioTitle {
+  margin: 0;
+  font-family: var(--q-font-ui);
+  font-size: var(--q-text-md);
+  font-weight: 500;
+  color: var(--q-lab-ink);
+}
+
+.attack {
+  flex: none;
+  font-size: var(--q-text-xs);
+  color: var(--q-hazard);
+}
+
+.scenarioText {
+  flex: 1;
+  margin: 0;
+  font-family: var(--q-font-ui);
+  font-size: var(--q-text-sm);
+  color: var(--q-lab-dim);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--q-2);
+}
+
+/* manual log */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-4);
+}
+
+.formGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: var(--q-3) var(--q-4);
+}
+
+/* mode and flags */
+.modeMeta {
+  color: var(--q-lab-ink);
+}
+
+.modes {
+  display: flex;
+  gap: var(--q-2);
+}
+
+.modes > * {
+  flex: 1;
+}
+
+.railNote {
+  margin: var(--q-3) 0 0;
+  font-family: var(--q-font-ui);
+  font-size: var(--q-text-xs);
+  color: var(--q-lab-dim);
+}
+
+.flags {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.flag {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--q-3);
+  min-height: 32px;
+  border-bottom: 1px solid var(--q-lab-line);
+  font-size: var(--q-text-xs);
+  cursor: pointer;
+}
+
+.flags li:last-child .flag {
+  border-bottom: 0;
+}
+
+.flag input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--q-hazard);
+}
+
+.flag input:focus-visible {
+  outline: 2px solid var(--q-hazard);
+  outline-offset: 2px;
+}
+
+.flagName {
+  overflow-wrap: anywhere;
+}
+
+.flagState {
+  color: var(--q-lab-dim);
+}
+
+.flag input:checked ~ .flagState {
+  color: var(--q-lab-warn);
+}
+
+@media (max-width: 1100px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rail {
+    order: -1;
+  }
+}
+

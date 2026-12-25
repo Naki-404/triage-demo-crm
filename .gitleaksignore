@@ -1,0 +1,3 @@
+# Known false positives, one exact finding per line: <commit>:<file>:<rule>:<line>. Never add a real secret here.
+# A made-up password in a test of the password change
+6a34ba827b90f77742454b93751c9da673f810aa:backend/tests/test_account_access.py:generic-api-key:84

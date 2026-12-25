@@ -1,0 +1,159 @@
+.figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-3);
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--q-4);
+}
+
+.caption {
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-2);
+}
+
+.toggle {
+  min-height: 24px;
+  padding: 0 var(--q-1);
+  border: 0;
+  border-radius: var(--q-r-sm);
+  background: none;
+  color: var(--q-kok);
+  font: inherit;
+  font-size: var(--q-text-sm);
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--q-kok) 40%, transparent);
+  text-underline-offset: 3px;
+}
+
+.toggle:hover {
+  text-decoration-color: currentColor;
+}
+
+.box {
+  width: 100%;
+  min-width: 0;
+}
+
+.svg {
+  display: block;
+  overflow: visible;
+}
+
+.grid {
+  stroke: var(--q-line);
+  stroke-width: 1;
+}
+
+.base {
+  stroke: var(--q-line-strong);
+  stroke-width: 1;
+}
+
+.tick,
+.month,
+.axis {
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-xs);
+  fill: var(--q-ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.monthLead {
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-xs);
+  fill: var(--q-ink);
+}
+
+.axis {
+  fill: var(--q-ink-2);
+  font-family: var(--q-font-ui);
+}
+
+.area {
+  fill: var(--q-gold-soft);
+  stroke: none;
+}
+
+.line {
+  fill: none;
+  stroke: var(--q-gold);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.dot {
+  fill: var(--q-surface);
+  stroke: var(--q-gold);
+  stroke-width: 1.5;
+}
+
+.lead {
+  fill: var(--q-gold);
+  stroke: var(--q-bg);
+  stroke-width: 2;
+}
+
+.value,
+.valueLead {
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-xs);
+  font-variant-numeric: tabular-nums;
+  fill: var(--q-ink);
+}
+
+.valueLead {
+  fill: var(--q-gold);
+}
+
+.hit {
+  fill: transparent;
+}
+
+.table {
+  width: 100%;
+  max-width: 480px;
+  border-collapse: collapse;
+  font-size: var(--q-text-md);
+}
+
+.table th,
+.table td {
+  height: 36px;
+  padding: var(--q-1) var(--q-3);
+  border-bottom: 1px solid var(--q-line);
+  text-align: left;
+  font-weight: 400;
+}
+
+.table thead th {
+  border-bottom: var(--q-double-rule);
+  font-size: var(--q-text-sm);
+  font-weight: 500;
+  color: var(--q-ink-2);
+}
+
+.table th:first-child,
+.table td:first-child {
+  padding-left: 0;
+}
+
+.table .end {
+  padding-right: 0;
+  text-align: right;
+  font-family: var(--q-font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.table thead .end {
+  font-family: var(--q-font-ui);
+}

@@ -1,0 +1,285 @@
+.shell {
+  display: grid;
+  grid-template-columns: var(--q-sidebar) minmax(0, 1fr);
+  min-height: 100vh;
+  background: var(--q-bg);
+}
+
+.skip {
+  position: absolute;
+  top: var(--q-2);
+  left: var(--q-2);
+  z-index: 100;
+  padding: var(--q-2) var(--q-4);
+  border-radius: var(--q-r);
+  background: var(--q-ink);
+  color: var(--q-bg);
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip:focus {
+  transform: none;
+}
+
+/* ------------------------------------------------------------------ sidebar */
+.side {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--q-line);
+  background: var(--q-bg);
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-1);
+  padding: var(--q-6) var(--q-5) var(--q-5);
+}
+
+.wordmark {
+  font-family: var(--q-font-display);
+  font-size: var(--q-text-xl);
+  line-height: 1.2;
+  color: var(--q-ink);
+  text-decoration: none;
+}
+
+.company {
+  font-size: var(--q-text-xs);
+  color: var(--q-ink-3);
+}
+
+.menuButton {
+  display: none;
+}
+
+.nav {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 0 var(--q-3) var(--q-4);
+}
+
+/* only the link groups scroll; the user footer stays pinned */
+.groups {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: var(--q-6);
+  scrollbar-width: thin;
+  scrollbar-color: var(--q-line-strong) transparent;
+}
+
+.group + .group {
+  margin-top: var(--q-6);
+}
+
+.groupLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--q-2);
+  margin: 0 0 var(--q-2);
+  padding: 0 var(--q-2);
+  font-size: var(--q-text-xs);
+  font-weight: 400;
+  color: var(--q-ink-3);
+}
+
+/* the lab group carries a tiny hazard swatch, the same stripe as LabSurface */
+.groupLabel[data-lab]::before {
+  content: "";
+  width: 12px;
+  height: 4px;
+  background: repeating-linear-gradient(-45deg, var(--q-hazard) 0 3px, transparent 3px 6px);
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.link {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 var(--q-2);
+  border-radius: var(--q-r);
+  color: var(--q-ink-2);
+  font-size: var(--q-text-md);
+  text-decoration: none;
+  transition:
+    background-color var(--q-dur-fast) var(--q-ease),
+    color var(--q-dur-fast) var(--q-ease);
+}
+
+.link:hover {
+  background: var(--q-hover);
+  color: var(--q-ink);
+  text-decoration: none;
+}
+
+.link[aria-current="page"] {
+  background: var(--q-surface-2);
+  color: var(--q-ink);
+  box-shadow: inset 0 0 0 1px var(--q-line);
+}
+
+.link[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 8px;
+  bottom: 8px;
+  width: 2px;
+  border-radius: 1px;
+  background: var(--q-kok);
+}
+
+.foot {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-3);
+  flex: none;
+  padding: var(--q-4) var(--q-2) 0;
+  border-top: 1px solid var(--q-line);
+}
+
+
+.who {
+  display: flex;
+  flex-direction: column;
+  padding: var(--q-2);
+  margin: 0 calc(-1 * var(--q-2));
+  border-radius: var(--q-r);
+  color: var(--q-ink);
+  text-decoration: none;
+}
+
+.who:hover {
+  background: var(--q-hover);
+  text-decoration: none;
+}
+
+.who[aria-current="page"] {
+  background: var(--q-surface-2);
+}
+
+.name {
+  font-size: var(--q-text-md);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.role {
+  font-size: var(--q-text-xs);
+  color: var(--q-ink-3);
+}
+
+.prefs {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--q-2);
+}
+
+.logout {
+  align-self: flex-start;
+  height: 28px;
+  padding: 0 var(--q-2);
+  margin-left: calc(-1 * var(--q-2));
+  border: 0;
+  border-radius: var(--q-r);
+  background: transparent;
+  color: var(--q-ink-2);
+  font: inherit;
+  font-size: var(--q-text-sm);
+  cursor: pointer;
+}
+
+.logout:hover {
+  background: var(--q-hover);
+  color: var(--q-ink);
+}
+
+/* --------------------------------------------------------------------- main */
+.main {
+  min-width: 0;
+  width: 100%;
+  max-width: var(--q-content-max);
+  padding: var(--q-8) var(--q-10) var(--q-12);
+}
+
+.main:focus {
+  outline: none;
+}
+
+/* ------------------------------------------------------------- narrow screens */
+@media (max-width: 1280px) {
+  .main {
+    padding-inline: var(--q-6);
+  }
+}
+
+@media (max-width: 900px) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .side {
+    position: static;
+    height: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--q-line);
+  }
+
+  .brand {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    padding: var(--q-3) var(--q-4);
+  }
+
+  .company {
+    grid-row: 2;
+  }
+
+  .menuButton {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--q-2);
+    height: 36px;
+    padding: 0 var(--q-3);
+    border: 1px solid var(--q-line-strong);
+    border-radius: var(--q-r);
+    background: var(--q-surface);
+    color: var(--q-ink);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .nav {
+    display: none;
+    padding: 0 var(--q-4) var(--q-4);
+  }
+
+  .nav[data-open="true"] {
+    display: flex;
+  }
+
+  .main {
+    padding: var(--q-6) var(--q-4) var(--q-10);
+  }
+}

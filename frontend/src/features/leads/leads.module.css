@@ -1,0 +1,377 @@
+/* Leads and (shared) task screens. Tokens only; 4px grid; no gradients or glows. */
+
+/* ------------------------------------------------------------------ funnel ledger */
+.funnel {
+  margin-bottom: var(--q-8);
+  padding-bottom: var(--q-4);
+  border-bottom: var(--q-double-rule);
+}
+
+.funnelStages {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--q-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.funnelStage {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: baseline;
+  gap: var(--q-1) var(--q-2);
+  width: 100%;
+  padding: var(--q-2) var(--q-3);
+  border: 1px solid transparent;
+  border-radius: var(--q-r);
+  background: transparent;
+  color: var(--q-ink-2);
+  font: inherit;
+  font-size: var(--q-text-sm);
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--q-dur-fast) var(--q-ease),
+    border-color var(--q-dur-fast) var(--q-ease);
+}
+
+.funnelStage:hover {
+  background: var(--q-hover);
+}
+
+.funnelStage[aria-pressed="true"] {
+  border-color: var(--q-kok);
+  background: var(--q-kok-soft);
+  color: var(--q-ink);
+}
+
+.funnelName {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.funnelCount {
+  font-size: var(--q-text-xl);
+  color: var(--q-ink);
+}
+
+.funnelBar {
+  grid-column: 1 / -1;
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--q-line);
+}
+
+.funnelBar > span {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: 2px;
+  background: var(--q-ink-3);
+}
+
+.funnelStage[aria-pressed="true"] .funnelBar > span {
+  background: var(--q-kok);
+}
+
+.funnelTotals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--q-2) var(--q-8);
+  margin: var(--q-4) 0 0;
+  padding: 0 var(--q-3);
+  font-size: var(--q-text-sm);
+}
+
+.funnelTotals > div {
+  display: flex;
+  align-items: baseline;
+  gap: var(--q-2);
+}
+
+.funnelTotals dt {
+  color: var(--q-ink-3);
+}
+
+.funnelTotals dd {
+  margin: 0;
+  color: var(--q-ink);
+}
+
+/* ------------------------------------------------------------------ toolbar */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--q-4);
+  margin-bottom: var(--q-6);
+}
+
+.toolbar > * {
+  min-width: 160px;
+}
+
+.search {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--q-2);
+  flex: 1 1 280px;
+}
+
+.search > :first-child {
+  flex: 1;
+}
+
+/* the button lines up with the input, not with the hint under it */
+.search > button {
+  margin-top: 22px;
+  min-height: 36px;
+}
+
+.viewSwitch {
+  display: inline-flex;
+  gap: var(--q-1);
+  min-width: 0;
+  padding: var(--q-1);
+  border: 1px solid var(--q-line);
+  border-radius: var(--q-r-lg);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--q-2);
+  min-height: 36px;
+  font-size: var(--q-text-md);
+  color: var(--q-ink);
+  cursor: pointer;
+}
+
+.check input {
+  width: 16px;
+  height: 16px;
+  accent-color: var(--q-kok);
+}
+
+.note {
+  margin: 0 0 var(--q-4);
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-3);
+}
+
+.rowLink {
+  color: var(--q-ink);
+  font-weight: 500;
+}
+
+/* ------------------------------------------------------------------ board */
+.board {
+  position: relative; /* keeps screen-reader text of the far columns inside the scroll area */
+  display: grid;
+  grid-template-columns: repeat(6, minmax(220px, 1fr));
+  gap: var(--q-3);
+  overflow-x: auto;
+  padding-bottom: var(--q-2);
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-2);
+  min-width: 0;
+  padding: var(--q-3);
+  border-radius: var(--q-r-lg);
+  background: var(--q-sunken);
+}
+
+.columnTitle {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--q-2);
+  margin: 0;
+  padding-bottom: var(--q-2);
+  border-bottom: var(--q-double-rule);
+  font-size: var(--q-text-md);
+  font-weight: 500;
+  color: var(--q-ink);
+}
+
+.columnCount {
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-3);
+}
+
+.columnEmpty {
+  margin: 0;
+  padding: var(--q-3) 0;
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-3);
+}
+
+.cards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-1);
+  padding: var(--q-3);
+  border: 1px solid var(--q-line);
+  border-radius: var(--q-r);
+  background: var(--q-surface);
+}
+
+.card:focus-within {
+  border-color: var(--q-line-strong);
+}
+
+.cardName {
+  color: var(--q-ink);
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.cardMeta {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--q-1) var(--q-2);
+  margin: 0;
+  font-size: var(--q-text-xs);
+  color: var(--q-ink-3);
+}
+
+/* ------------------------------------------------------------------ stage control */
+.stageControl {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-1);
+  max-width: 360px;
+}
+
+.stageCompact {
+  margin-top: var(--q-2);
+}
+
+.stageLabel {
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-2);
+}
+
+.stageRow {
+  display: flex;
+  align-items: center;
+  gap: var(--q-2);
+}
+
+.stageRow > select {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ------------------------------------------------------------------ detail */
+.detail {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr);
+  gap: var(--q-8);
+  align-items: start;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--q-4) var(--q-6);
+  margin: 0;
+}
+
+.facts dt {
+  margin-bottom: var(--q-1);
+  font-size: var(--q-text-sm);
+  color: var(--q-ink-3);
+}
+
+.facts dd {
+  margin: 0;
+  color: var(--q-ink);
+  overflow-wrap: anywhere;
+}
+
+.subTitle {
+  margin: var(--q-6) 0 var(--q-2);
+  font-size: var(--q-text-sm);
+  font-weight: 500;
+  color: var(--q-ink-2);
+}
+
+.comment {
+  min-width: 0;
+}
+
+.commentBody {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.6;
+}
+
+.converted {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--q-3) var(--q-6);
+  margin-bottom: var(--q-8);
+  padding: var(--q-4) var(--q-5);
+  border: 1px solid color-mix(in srgb, var(--q-ok) 35%, transparent);
+  border-radius: var(--q-r-lg);
+  background: var(--q-surface);
+}
+
+.converted p {
+  margin: 0;
+  color: var(--q-ink);
+}
+
+/* ------------------------------------------------------------------ forms */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-4);
+}
+
+.formRow {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--q-4);
+}
+
+@media (max-width: 960px) {
+  .funnelStages {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  .funnelStages,
+  .formRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .toolbar > * {
+    flex: 1 1 100%;
+  }
+}

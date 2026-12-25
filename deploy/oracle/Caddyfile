@@ -1,0 +1,54 @@
+{
+	# RSA keys get Let's Encrypt's RSA chain, which ends at ISRG Root X1; the default ECDSA chain ends at
+	# newer roots (Root YE, ISRG Root X2) that some browsers and older devices do not trust yet
+	key_type rsa2048
+	# no admin API inside the container; config changes need a container restart
+	admin off
+	servers {
+		# slow clients cannot hold connections open (slowloris); uploads are at most 5 MB
+		timeouts {
+			read_header 10s
+			read_body 30s
+			write 60s
+			idle 2m
+		}
+	}
+}
+
+{$SITE_HOST} {
+	encode zstd gzip
+
+	# Probes for files that never exist here (.env, .git, PHP, WordPress): answered at the edge
+	@probes path /.* /*.php /wp-* /wp/* /cgi-bin/* /vendor/* /phpmyadmin* /actuator* /server-status*
+	respond @probes 404 {
+		close
+	}
+
+	request_body {
+		max_size 6MB
+	}
+
+	header {
+		# The SPA loads only its own scripts, styles, fonts and API; inline styles stay allowed for React
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; frame-src 'self' blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests"
+		Cross-Origin-Opener-Policy same-origin
+		Cross-Origin-Resource-Policy same-origin
+		-Server
+		-Via
+	}
+
+	# Vite puts a content hash in every asset name, so an asset never changes under the same URL
+	@assets path /assets/*
+	header @assets Cache-Control "public, max-age=31536000, immutable"
+	@fonts path /fonts/*
+	header @fonts Cache-Control "public, max-age=604800"
+
+	reverse_proxy app:9000 {
+		header_down -Server
+	}
+
+	log {
+		output stdout
+		format json
+	}
+}
