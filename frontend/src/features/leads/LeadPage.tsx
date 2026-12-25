@@ -54,7 +54,7 @@ function LeadView({ lead, onSaved }: { lead: Lead; onSaved: (lead: Lead) => void
   const [dialog, setDialog] = useState<DialogName>(null);
   const canWrite = can("leads.write");
   const directory = useResource((signal) => listUserDirectory({ signal }), []);
-  const courses = useResource((signal) => listCourses({ signal }), [], lead.course_id !== null);
+  const courses = useResource((signal) => listCourses({ signal }, true), [], lead.course_id !== null);
   const sources = useResource((signal) => listLeadSources({ signal }), [], canWrite && dialog === "edit");
   const owner = nameIndex(directory.status === "ok" ? directory.data : []).get(lead.owner_id);
   const course = courses.status === "ok" ? courses.data.find((c) => c.id === lead.course_id) : undefined;

@@ -320,3 +320,10 @@
   justify-content: flex-end;
   gap: var(--q-2);
 }
+
+.seat {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--q-1) var(--q-2);
+}

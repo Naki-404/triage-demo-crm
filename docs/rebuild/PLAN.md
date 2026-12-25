@@ -33,6 +33,8 @@ A = admin, M = manager (own records, 404 otherwise), V = viewer (read only).
 | Client card | GET `/{id}` (AMV); PATCH, GET `/{id}/tax` (AM); notes GET (AMV) / POST (AM); documents GET + file (AMV), multipart POST + DELETE (AM); enrollments GET (AMV) / POST (AM); contracts GET, POST, installments (AM); tasks by client |
 | Contracts | GET list, detail (AMV); sign, payments, export 1C, share (AM); refunds GET (AMV) / POST (AM, manager over 100 000 ₸ gets 403) |
 | Payments, Courses | GET `/api/payments`; GET `/api/courses`, `/api/packages` |
+| Catalogue changes (A) | POST/PATCH `/api/courses`, `/api/packages`; `?include_withdrawn=true` also lists what is off sale |
+| Timetable, Groups | GET `/api/schedule?from&to`, `/api/groups`, `/api/groups/{id}` (AMV); POST/PATCH groups and lessons, DELETE a future lesson (A); GET `/api/groups/{id}/candidates`, PUT `/api/enrollments/{id}/group` (AM, own clients) |
 | Leads (new) | GET list, funnel, sources, detail (AMV); export, POST, PATCH, DELETE, convert (AM); `/api/users/directory` |
 | Tasks (new) | GET list/detail (AMV, non-admin: assigned or created); POST, PATCH (AM); DELETE (author or A); comments GET/POST |
 | Users (new, A) | GET/POST `/api/users`, PATCH `/{id}`, POST `/{id}/reset-password` (temp password shown once) |

@@ -53,6 +53,8 @@ export const ROUTES: readonly AppRoute[] = [
     page: lazyPage(() => import("../features/contracts/ContractPage"), "ContractPage") },
   { id: "payments", path: "/payments", roles: AMV, nav: { group: "desk", ru: "Оплаты", en: "Payments" },
     page: lazyPage(() => import("../features/payments/PaymentsPage"), "PaymentsPage") },
+  { id: "schedule", path: "/schedule", roles: AMV, nav: { group: "desk", ru: "Расписание", en: "Timetable" },
+    page: lazyPage(() => import("../features/schedule/SchedulePage"), "SchedulePage") },
 
   { id: "leads", path: "/leads", roles: AMV, nav: { group: "sales", ru: "Лиды", en: "Leads" },
     page: lazyPage(() => import("../features/leads/LeadsPage"), "LeadsPage") },
@@ -65,6 +67,10 @@ export const ROUTES: readonly AppRoute[] = [
 
   { id: "courses", path: "/courses", roles: AMV, nav: { group: "reference", ru: "Курсы и пакеты", en: "Courses and packages" },
     page: lazyPage(() => import("../features/courses/CoursesPage"), "CoursesPage") },
+  { id: "groups", path: "/groups", roles: AMV, nav: { group: "reference", ru: "Группы", en: "Groups" },
+    page: lazyPage(() => import("../features/schedule/GroupsPage"), "GroupsPage") },
+  { id: "group", path: "/groups/:id", roles: AMV,
+    page: lazyPage(() => import("../features/schedule/GroupPage"), "GroupPage") },
 
   { id: "assignments", path: "/assignments", roles: AMV, nav: { group: "lab", ru: "Все задания", en: "All assignments" },
     page: lazyPage(() => import("../features/assignments/AssignmentsPage"), "AssignmentsPage") },

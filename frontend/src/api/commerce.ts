@@ -1,13 +1,31 @@
 /** Catalog, enrollments, contracts, installments (routers/commerce.py). */
-import { downloadUrl, get, post, type CallOptions } from "./client";
-import type { Contract, ContractCreate, Course, EnrollIn, Enrollment, InstallmentOut, InstallmentPlanIn, Package, Payment } from "./types";
+import { downloadUrl, get, patch, post, type CallOptions } from "./client";
+import type { Contract, ContractCreate, Course, CourseCreate, CoursePatch, EnrollIn, Enrollment, InstallmentOut, InstallmentPlanIn, Package, PackageCreate, PackagePatch, Payment } from "./types";
 
-export function listCourses(opts?: CallOptions): Promise<Course[]> {
-  return get<Course[]>("/api/courses", undefined, opts);
+/** Only what is on sale, unless `withdrawn` asks for the rest too (to name courses of past enrollments). */
+export function listCourses(opts?: CallOptions, withdrawn = false): Promise<Course[]> {
+  return get<Course[]>("/api/courses", withdrawn ? { include_withdrawn: true } : undefined, opts);
 }
 
-export function listPackages(opts?: CallOptions): Promise<Package[]> {
-  return get<Package[]>("/api/packages", undefined, opts);
+export function listPackages(opts?: CallOptions, withdrawn = false): Promise<Package[]> {
+  return get<Package[]>("/api/packages", withdrawn ? { include_withdrawn: true } : undefined, opts);
+}
+
+/** Catalogue changes are for administrators. */
+export function createCourse(body: CourseCreate): Promise<Course> {
+  return post<Course>("/api/courses", body);
+}
+
+export function updateCourse(id: number, body: CoursePatch): Promise<Course> {
+  return patch<Course>(`/api/courses/${id}`, body);
+}
+
+export function createPackage(body: PackageCreate): Promise<Package> {
+  return post<Package>("/api/packages", body);
+}
+
+export function updatePackage(id: number, body: PackagePatch): Promise<Package> {
+  return patch<Package>(`/api/packages/${id}`, body);
 }
 
 /** POST /api/enrollments (AM): a course or a package; a package yields several enrollments. */

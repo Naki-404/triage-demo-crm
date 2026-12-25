@@ -13,7 +13,7 @@ from .errors import install_error_handlers
 from .logging_ecs import RequestContextMiddleware
 from .ml.middleware import RequestFeatureMiddleware
 from .ml.runtime import MlRuntime
-from .routers import audit, auth, billing, commerce, customers, deep_learning, documents, leads, notes, reports, security_ml, stand, tasks, users
+from .routers import audit, auth, billing, commerce, customers, deep_learning, documents, leads, notes, reports, schedule, security_ml, stand, tasks, users
 from .schemas import HealthOut
 from .security import OriginCheckMiddleware, SecurityHeadersMiddleware
 
@@ -100,6 +100,7 @@ def create_app() -> FastAPI:
     app.include_router(customers.router)
     app.include_router(notes.router)
     app.include_router(commerce.router)
+    app.include_router(schedule.router)
     app.include_router(reports.router)
     app.include_router(stand.router)
     app.include_router(users.router)

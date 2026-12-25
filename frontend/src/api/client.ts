@@ -177,6 +177,10 @@ export function patch<T>(path: string, body: unknown, opts?: CallOptions): Promi
   return request<T>(path, { method: "PATCH", body: JSON.stringify(body) }, opts);
 }
 
+export function put<T>(path: string, body: unknown, opts?: CallOptions): Promise<T> {
+  return request<T>(path, { method: "PUT", body: JSON.stringify(body) }, opts);
+}
+
 export function del<T = void>(path: string, opts?: CallOptions): Promise<T> {
   return request<T>(path, { method: "DELETE" }, opts);
 }

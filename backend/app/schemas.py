@@ -1,8 +1,8 @@
-from datetime import date, datetime
+from datetime import date, datetime, time
 from decimal import Decimal
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, EmailStr, Field, create_model
+from pydantic import BaseModel, EmailStr, Field, StringConstraints, create_model
 
 from . import faults
 from .models import ContractStatus, InstallmentStatus, PaymentStatus, UserRole
@@ -154,6 +154,132 @@ class PackageOut(BaseModel):
     model_config = {"from_attributes": True}
 
 
+PriceKzt = Annotated[Decimal, Field(gt=0, max_digits=12, decimal_places=2)]
+CatalogueCode = Annotated[str, StringConstraints(strip_whitespace=True, to_upper=True, pattern=r"^[A-Za-z0-9][A-Za-z0-9-]{1,31}$")]
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
+ShortName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
+
+
+class CourseCreate(BaseModel):
+    code: CatalogueCode
+    title: Title
+    description: str | None = Field(default=None, max_length=2000)
+    price_kzt: PriceKzt
+
+
+class CoursePatch(BaseModel):
+    """The code is not editable: contracts, 1C and reports refer to it."""
+
+    title: Title | None = None
+    description: str | None = Field(default=None, max_length=2000)
+    price_kzt: PriceKzt | None = None
+    is_active: bool | None = None
+
+
+class PackageCreate(BaseModel):
+    code: CatalogueCode
+    title: Title
+    price_kzt: PriceKzt
+    course_ids: list[int] = Field(min_length=2, max_length=20)
+
+
+class PackagePatch(BaseModel):
+    title: Title | None = None
+    price_kzt: PriceKzt | None = None
+    course_ids: list[int] | None = Field(default=None, min_length=2, max_length=20)
+    is_active: bool | None = None
+
+
+class GroupCreate(BaseModel):
+    course_id: int
+    name: ShortName
+    teacher: Title
+    room: str | None = Field(default=None, max_length=64)
+    capacity: int = Field(default=12, ge=1, le=500)
+
+
+class GroupPatch(BaseModel):
+    name: ShortName | None = None
+    teacher: Title | None = None
+    room: str | None = Field(default=None, max_length=64)
+    capacity: int | None = Field(default=None, ge=1, le=500)
+    is_active: bool | None = None
+
+
+class LessonSeriesIn(BaseModel):
+    """`count` lessons from `first_date` on the given weekdays (0 = Monday); no weekdays means one lesson on that date."""
+
+    first_date: date
+    start: time
+    duration_min: int = Field(ge=15, le=600)
+    weekdays: list[Annotated[int, Field(ge=0, le=6)]] = Field(default_factory=list, max_length=7)
+    count: int = Field(default=1, ge=1, le=100)
+    topic: str | None = Field(default=None, max_length=255)
+
+
+class LessonPatch(BaseModel):
+    date_: date | None = Field(default=None, alias="date")
+    start: time | None = None
+    duration_min: int | None = Field(default=None, ge=15, le=600)
+    topic: str | None = Field(default=None, max_length=255)
+    cancelled: bool | None = None
+
+
+class GroupOut(BaseModel):
+    id: int
+    name: str
+    course_id: int
+    course_code: str
+    course_title: str
+    teacher: str
+    room: str | None
+    capacity: int
+    is_active: bool
+    members_count: int
+    lessons_total: int
+    lessons_left: int
+    next_lesson_at: datetime | None
+
+
+class LessonOut(BaseModel):
+    """`date`, `start` and `end` are Almaty time, ready to show; `starts_at` is UTC like every other timestamp."""
+
+    id: int
+    group_id: int
+    group_name: str
+    course_id: int
+    course_title: str
+    teacher: str
+    room: str | None
+    date: str
+    start: str
+    end: str
+    starts_at: datetime
+    duration_min: int
+    topic: str | None
+    cancelled: bool
+
+
+class GroupMemberOut(BaseModel):
+    enrollment_id: int
+    client_id: int
+    client_name: str
+    contract_id: int | None
+    contract_number: str | None
+    contract_status: ContractStatus | None
+
+
+class GroupDetailOut(GroupOut):
+    lessons: list[LessonOut]
+    members: list[GroupMemberOut]
+    # seats taken by clients of other managers: counted, never named
+    hidden_members: int
+
+
+class EnrollmentGroupIn(BaseModel):
+    group_id: int | None
+
+
 class EnrollIn(BaseModel):
     client_id: int
     course_id: int | None = None
@@ -171,6 +297,8 @@ class EnrollmentOut(BaseModel):
     price_kzt: Decimal
     discount_pct: int
     created_at: datetime
+    group_id: int | None = None
+    group_name: str | None = None
 
     model_config = {"from_attributes": True}
 

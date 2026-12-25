@@ -32,7 +32,7 @@ describe("route table", () => {
   });
 
   it("lets every role open the desk, sales, assignments, security-ml and profile", () => {
-    for (const id of ["overview", "clients", "client", "contracts", "payments", "leads", "tasks", "courses", "assignments", "assignment", "security-ml", "profile"]) {
+    for (const id of ["overview", "clients", "client", "contracts", "payments", "schedule", "leads", "tasks", "courses", "groups", "group", "assignments", "assignment", "security-ml", "profile"]) {
       for (const role of ["admin", "manager", "viewer"] as const) expect(routeAllowed(route(id), role, false)).toBe(true);
     }
   });
@@ -70,7 +70,7 @@ describe("sidebar", () => {
   });
 
   it("never lists detail routes", () => {
-    for (const id of ["client", "contract", "lead", "task", "assignment", "profile"]) {
+    for (const id of ["client", "contract", "lead", "task", "group", "assignment", "profile"]) {
       expect(paths("admin", true)).not.toContain(route(id).path);
     }
   });
