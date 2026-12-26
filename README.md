@@ -150,9 +150,22 @@ cd frontend; npx tsc -b; npm test; npm run build
 
 Каждой учебной уязвимости соответствует пара тестов clean / vuln (`backend/tests/test_vuln_pairs.py`).
 
+## Тестовая среда
+
+`https://crm-test.csip.dev` — вторая копия CRM на сервере, рядом с рабочей: те же строгие правила и режим `clean`,
+но своя база с демо-данными. Вход по e-mail, только для команды. Выложить текущий коммит или любую ветку:
+
+```powershell
+.\deploy\test\ship.ps1
+.\deploy\test\ship.ps1 feat/schedule
+```
+
+Если новая версия не запустилась, сервер сам возвращает прежнюю. Откат, сброс базы и настройка —
+[deploy/test/README.md](deploy/test/README.md); рабочая версия — [deploy/oracle/README.md](deploy/oracle/README.md).
+
 ## Что не коммитить
 
-`.env`, `.venv/`, `node_modules/`, `*.db`, `logs/`, `exports/` — см. `.gitignore`.
+`.env`, `.venv/`, `node_modules/`, `*.db`, `logs/`, `exports/`, `deploy/test/ship.conf` — см. `.gitignore`.
 
 Remote: `git@github.com:Naki-404/triage-demo-crm.git`. Лаунчер CSIP ожидает папку `triage-demo-crm` рядом
 с `cybersecurity-incident-platform`.

@@ -75,6 +75,8 @@ Restore a dump: `sudo docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_
 
 ## Update
 
+Try the version in the [test environment](../test/README.md) first; it runs next to production on the same VM.
+
 Copy the new code over `/opt/qazaq-crm` the same way and run `sudo ./setup.sh <host>` again: it rebuilds the image
 and restarts the containers; `crm.conf`, the database and the uploads stay.
 

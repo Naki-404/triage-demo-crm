@@ -12,6 +12,8 @@
 			write 60s
 			idle 2m
 		}
+		# empty in production; the test environment stands behind a tunnel and names the header with the visitor's address
+		{$CADDY_SERVER_OPTIONS}
 	}
 }
 
@@ -44,6 +46,8 @@
 	header @fonts Cache-Control "public, max-age=604800"
 
 	reverse_proxy app:9000 {
+		# the visitor only, without the proxies in between: sign-in lockout and the request log go by this address
+		header_up X-Forwarded-For {client_ip}
 		header_down -Server
 	}
 

@@ -1,2 +1,3 @@
 *.sh text eol=lf
 deploy/oracle/Caddyfile text eol=lf
+deploy/test/*.yml text eol=lf

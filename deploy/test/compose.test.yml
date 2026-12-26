@@ -1,0 +1,67 @@
+# What the test environment changes compared with production. stack.sh lays this file over the release's own
+# deploy/oracle/compose.yml, so a commit is tested with the services, hardening and Caddyfile it brings to production.
+name: qazaq-crm-test
+
+services:
+  db:
+    mem_limit: 160m
+    cpu_shares: 256 # a quarter of production's weight on the shared VM
+    oom_score_adj: 500 # when memory runs out, the test goes before production
+
+  app:
+    image: qazaq-crm-test:${RELEASE:?}
+    build:
+      # the frontend comes built with the upload and takes the place of the Dockerfile's "frontend" stage, so the
+      # 1 GB VM does not run npm and Vite next to production
+      additional_contexts:
+        frontend: ../../.ui
+    mem_limit: 256m
+    cpu_shares: 256
+    oom_score_adj: 500
+    environment:
+      BASE_URL: https://${SITE:?}
+      CORS_ORIGINS: https://${SITE:?}
+      # shown by /health and sent to Sentry as the release
+      APP_VERSION: ${VERSION:?}
+    # the image checks itself every 30 s; a release should not wait that long for the first answer
+    healthcheck:
+      start_period: 60s
+      start_interval: 3s
+
+  caddy:
+    mem_limit: 96m
+    cpu_shares: 256
+    oom_score_adj: 500
+    # ports 80 and 443 belong to production; visitors come through the tunnel
+    ports: !reset []
+    environment:
+      # the tunnel is the only client Caddy sees, so the visitor's address comes from Cloudflare's header
+      CADDY_SERVER_OPTIONS: |
+        trusted_proxies static private_ranges
+        client_ip_headers Cf-Connecting-Ip
+
+  tunnel:
+    image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
+    # starts once "stack.sh tunnel" has stored the token
+    profiles: [tunnel]
+    command: ["tunnel", "--no-autoupdate", "run"]
+    env_file:
+      - path: /opt/qazaq-crm-test/shared/tunnel.env
+        required: false
+    restart: unless-stopped
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    pids_limit: 100
+    mem_limit: 96m
+    cpu_shares: 256
+    oom_score_adj: 500
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    depends_on:
+      - caddy

@@ -1,0 +1,5 @@
+# Where ship.ps1 sends the test environment. Copy to ship.conf (ignored by git) and fill in.
+# Forward slashes in paths; no passwords here.
+SERVER=ubuntu@<server ip>
+SSH_KEY=~/.ssh/oracle_crm_ed25519
+SITE=crm-test.csip.dev
