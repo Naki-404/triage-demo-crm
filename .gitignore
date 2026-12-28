@@ -73,3 +73,6 @@ Deep Learning/**/.ipynb_checkpoints/
 deploy/oracle/crm.conf
 deploy/oracle/db.env
 deploy/oracle/site.env
+
+# Server address for deploy/test/ship.ps1
+deploy/test/ship.conf
