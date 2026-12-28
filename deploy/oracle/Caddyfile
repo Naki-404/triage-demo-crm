@@ -53,6 +53,10 @@
 
 	log {
 		output stdout
-		format json
+		format filter {
+			wrap json
+			# the visitor's sign-in token, added by Cloudflare Access in front of the test environment
+			request>headers>Cf-Access-Jwt-Assertion delete
+		}
 	}
 }

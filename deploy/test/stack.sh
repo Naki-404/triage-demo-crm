@@ -16,7 +16,7 @@ CREDENTIALS=/root/$PROJECT-credentials.txt
 CURRENT=$SHARED/current.env
 PREVIOUS=$SHARED/previous.env # also names the snapshot of the database that version had
 NEXT=$SHARED/next.env
-APPLIED=$SHARED/migrations.applied # checksums of the migrations the database has been through
+UNFINISHED=$SHARED/unfinished.env # CURRENT and a snapshot of its database, only while a switch to NEXT is under way
 KEEP_RELEASES=3
 KEEP_SNAPSHOTS=5
 
@@ -32,7 +32,7 @@ compose() { # compose <env file of a release> <docker compose arguments>
   shift
   dir=$RELEASES/$(value "$env" RELEASE)/deploy/oracle
   docker compose -p "$PROJECT" --project-directory "$dir" --env-file "$env" --progress quiet \
-    -f "$dir/base.yml" -f "$ROOT/bin/compose.test.yml" "$@"
+    -f "$dir/base.yml" -f "$dir/$(value "$env" OVERLAY)" "$@"
 }
 
 production_state() {
@@ -56,6 +56,8 @@ unpack() { # unpack <upload folder> <release>
     rm -rf "$dir.part"
     mkdir -p "$dir.part"
     tar --no-same-owner -xf "$1/app.tar" -C "$dir.part"
+    # Docker would follow a link in place of the Caddyfile to any file of the host
+    [ -z "$(find "$dir.part" -type l)" ] || die "this version contains symbolic links"
     mkdir -p "$dir.part/Deep Learning/artifacts" "$dir.part/Deep Learning/assignment2/artifacts" "$dir.part/.ui"
     mv "$1/ui" "$dir.part/.ui/ui"
     chmod -R u=rwX,go=rX "$dir.part/.ui"
@@ -64,6 +66,7 @@ unpack() { # unpack <upload folder> <release>
     sed "s/^name: .*/name: $PROJECT/" "$dir.part/deploy/oracle/compose.yml" > "$dir.part/deploy/oracle/base.yml"
     rm "$dir.part/deploy/oracle/compose.yml"
     for name in crm.conf db.env site.env; do ln -s "$SHARED/$name" "$dir.part/deploy/oracle/$name"; done
+    sync # a power cut must not leave a folder that looks complete and is not
     mv "$dir.part" "$dir"
   fi
   touch "$dir" # prune keeps the newest
@@ -95,10 +98,10 @@ EOF
   )
 }
 
-check_isolation() { # the compose file comes from the commit under test: it must not reach production or the host
+check_isolation() { # catches mistakes in the commit's compose file; ship.ps1 asks a person about every change to it
   local config
-  config=$(compose "$NEXT" config)
-  if grep -qE 'published:|external: true|network_mode: host|privileged: true|docker\.sock|qazaq-crm_|/opt/qazaq-crm/' <<< "$config"; then
+  config=$(compose "$NEXT" --profile '*' config)
+  if grep -qE 'published:|external: true|: host$|privileged: true|docker\.sock|qazaq-crm_|/opt/qazaq-crm(/|$)' <<< "$config"; then
     die "this version's deploy/oracle/compose.yml asks for host ports, host access or production's volumes"
   fi
 }
@@ -112,7 +115,7 @@ build() { # build <release>
   SECONDS=0
   if ! compose "$NEXT" --progress plain build app > "$log" 2>&1; then
     tail -30 "$log" >&2
-    die "the image did not build; the running version is untouched"
+    die "the image did not build, so nothing was changed"
   fi
   say "image: built in $SECONDS s"
 }
@@ -120,32 +123,44 @@ build() { # build <release>
 migrations_of() { (cd "$RELEASES/$1/backend/alembic/versions" && sha256sum -- *.py | sort); }
 
 unknown_migrations() { # migrations the database has been through that release $1 lacks or has with other content
-  [ -f "$APPLIED" ] || return 0
-  comm -23 "$APPLIED" <(migrations_of "$1") | awk '{print $2}'
+  comm -23 <(migrations_of "$(value "$CURRENT" RELEASE)") <(migrations_of "$1") | awk '{print $2}'
 }
 
 # --- database ----------------------------------------------------------------------------------------------------
+# These steps run inside conditions, where bash does not stop at an error by itself: hence "&&" and "|| return".
 
-take_snapshot() { # prints the file name
-  local file needed=""
-  file=$SNAPSHOTS/$(date -u +%Y%m%d-%H%M%S)-$(value "$CURRENT" RELEASE).dump
-  (umask 077 && compose "$CURRENT" exec -T db pg_dump -U crm -d crm -Fc < /dev/null > "$file.part")
-  mv "$file.part" "$file"
-  if [ -f "$PREVIOUS" ]; then needed=$(value "$PREVIOUS" SNAPSHOT); fi # a rollback may ask for it
-  find "$SNAPSHOTS" -name '*.dump' ! -path "$needed" | sort -r | tail -n +$((KEEP_SNAPSHOTS + 1)) | xargs -r rm -f
+start_db() { compose "$1" up -d --no-build --wait --wait-timeout 90 "${@:2}" db; } # start_db <env file> [options of "up"]
+
+take_snapshot() { # take_snapshot [name]: prints the file name
+  local file note keep
+  file=$SNAPSHOTS/$(date -u +%Y%m%d-%H%M%S)-${1:-$(value "$CURRENT" RELEASE)}.dump
+  start_db "$CURRENT" --no-recreate >&2 || return
+  if ! (umask 077 && compose "$CURRENT" exec -T db pg_dump -U crm -d crm -Fc < /dev/null > "$file.part"); then
+    rm -f "$file.part"
+    return 1
+  fi
+  mv "$file.part" "$file" || return
+  keep=(! -path "$file")
+  for note in "$PREVIOUS" "$UNFINISHED"; do # a rollback or a recovery may ask for these
+    if [ -f "$note" ]; then keep+=(! -path "$(value "$note" SNAPSHOT)"); fi
+  done
+  find "$SNAPSHOTS" -name '*.dump' "${keep[@]}" | sort -r | tail -n +"$KEEP_SNAPSHOTS" | xargs -r rm -f
   say "$file"
 }
 
 empty_database() { # empty_database <env file>
-  compose "$1" stop app
-  compose "$1" exec -T db dropdb -U crm --force --if-exists crm < /dev/null
-  compose "$1" exec -T db createdb -U crm crm < /dev/null
+  compose "$1" stop app \
+    && start_db "$1" \
+    && compose "$1" exec -T db dropdb -U crm --force --if-exists crm < /dev/null \
+    && compose "$1" exec -T db createdb -U crm crm < /dev/null
 }
 
 restore_snapshot() { # restore_snapshot <env file> <dump>: into an empty database, so nothing newer is left behind
-  [ -f "$2" ] || die "the snapshot $2 is gone"
-  empty_database "$1"
-  compose "$1" exec -T db pg_restore -U crm -d crm --exit-on-error < "$2"
+  if [ ! -f "$2" ]; then
+    say "the snapshot $2 is gone"
+    return 1
+  fi
+  empty_database "$1" && compose "$1" exec -T db pg_restore -U crm -d crm --exit-on-error < "$2"
 }
 
 seed() { # seed <env file>: demo year; the passwords stay the same after a reset and are never printed
@@ -162,7 +177,10 @@ seed() { # seed <env file>: demo year; the passwords stay the same after a reset
     export "SEED_${user^^}_PASSWORD=$password"
     names+=(-e "SEED_${user^^}_PASSWORD")
   done < "$CREDENTIALS"
-  docker exec "${names[@]}" "$(compose "$1" ps -q app)" python -m app.seed --demo > "$SHARED/seed.log" 2>&1
+  if docker exec "${names[@]}" "$(compose "$1" ps -q app)" python -m app.seed --demo > "$SHARED/seed.log" 2>&1; then return; fi
+  say "the demo data did not load: $(grep -E '^[A-Za-z_.]+(Error|Exception)' "$SHARED/seed.log" | tail -1 | cut -c1-300)"
+  say "all of it is in $SHARED/seed.log on the server"
+  return 1
 }
 
 # --- start and check ---------------------------------------------------------------------------------------------
@@ -170,19 +188,33 @@ seed() { # seed <env file>: demo year; the passwords stay the same after a reset
 start() { # start <env file>
   compose "$1" up -d --no-build --remove-orphans --wait --wait-timeout 180 || return
   # apart from the rest, so that trouble with Cloudflare does not count as a broken version
-  if [ -f "$SHARED/tunnel.env" ]; then start_tunnel "$1" || say "WARNING: the tunnel did not start"; fi
+  if [ -f "$SHARED/tunnel.env" ] && ! start_tunnel "$1"; then
+    say "WARNING: the tunnel is not connected to Cloudflare, so the address does not work"
+  fi
 }
 
-start_tunnel() { compose "$1" --profile tunnel up -d --no-build --no-deps tunnel; }
+start_tunnel() { # succeeds once Cloudflare has accepted the connection
+  compose "$1" --profile tunnel up -d --no-build --no-deps --wait --wait-timeout 60 tunnel || return
+  # asked once more, because "up --wait" may end without an error when its time is over
+  compose "$1" --profile tunnel exec -T tunnel cloudflared tunnel --metrics 127.0.0.1:20241 ready < /dev/null
+}
 
 remove_tunnel() {
   compose "$CURRENT" --profile tunnel rm --stop --force tunnel
   rm -f "$SHARED/tunnel.env"
 }
 
-smoke() { # smoke <env file>: this version answers through Caddy, as a visitor would reach it
+smoke() { # smoke <env file>: this version answers through Caddy, as a visitor would reach it, and its database fits;
+  # prints nothing, or what is wrong in one line
   compose "$1" exec -T app python - "$(value "$1" SITE)" "$(value "$1" VERSION)" << 'PY'
 import json, re, sys, urllib.request
+
+sys.excepthook = lambda kind, error, trace: print(str(error).split("\n")[0] or kind.__name__)
+
+from sqlalchemy import select
+
+from app import models  # noqa: F401  (fills Base.metadata)
+from app.db import Base, engine
 
 site, version = sys.argv[1:]
 
@@ -199,6 +231,9 @@ assert json.loads(get("/api/stand/public")[1])["stand_ui"] is False, "the stand 
 headers, page = get("/")
 assert "script-src 'self'" in headers.get("Content-Security-Policy", ""), "Caddy sent no Content-Security-Policy"
 get(re.search(r'src="(/assets/[^"]+\.js)"', page).group(1))
+with engine.connect() as connection:  # a migration left out of the commit would otherwise show only at the first sign-in
+    for table in Base.metadata.sorted_tables:
+        connection.execute(select(table).limit(0))
 PY
 }
 
@@ -211,18 +246,112 @@ prune() {
     rm -rf "${RELEASES:?}/${id:?}"
     docker image rm "$PROJECT:$id" > /dev/null 2>&1 || true
   done
+  find "$ROOT/incoming" -mindepth 1 -maxdepth 1 -mmin +60 -exec rm -rf {} + # uploads of releases that were cut off
+}
+
+# --- from one version to another ----------------------------------------------------------------------------------
+# begin notes in UNFINISHED what to go back to, switch starts NEXT, settle turns the note into PREVIOUS. While the note
+# is there, a failure or even a power cut can be undone: recover puts CURRENT back with the database it had.
+
+begin() { # begin [fresh]
+  local snapshot
+  [ ! -f "$UNFINISHED" ] || return 0 # left by a switch that was cut off, and still the right one
+  if ! snapshot=$(take_snapshot); then
+    [ "${1:-}" = fresh ] || die "the test database cannot be saved, so nothing was changed; -ResetDb starts from a fresh one"
+    say "WARNING: the old database could not be saved"
+    snapshot=""
+  fi
+  { cat "$CURRENT" && say "SNAPSHOT=$snapshot"; } > "$UNFINISHED.part"
+  mv "$UNFINISHED.part" "$UNFINISHED"
+  sync # from here on even a power cut has to find the note and the snapshot
+}
+
+settle() {
+  if [ ! -f "$UNFINISHED" ]; then return; fi
+  if [ "$(value "$UNFINISHED" RELEASE)" = "$(value "$CURRENT" RELEASE)" ]; then # the same version once more
+    rm "$UNFINISHED"
+  else
+    mv "$UNFINISHED" "$PREVIOUS"
+  fi
+}
+
+recover() { # CURRENT with the database it had; fails if it does not answer then
+  local snapshot
+  snapshot=$(value "$UNFINISHED" SNAPSHOT)
+  if [ -n "$snapshot" ]; then
+    restore_snapshot "$CURRENT" "$snapshot" || return
+  else
+    say "WARNING: there is no saved database to go back to"
+  fi
+  start "$CURRENT" && smoke "$CURRENT" && rm "$UNFINISHED"
+}
+
+cut_off() { # is there a switch that did not get to its end, for example because the VM went down?
+  if [ ! -f "$UNFINISHED" ]; then return 1; fi
+  if [ "$(value "$UNFINISHED" RELEASE)" = "$(value "$CURRENT" RELEASE)" ]; then return 0; fi
+  settle # it had already gone through
+  return 1
+}
+
+resume() { # resume [fresh]: after a switch that was cut off
+  local left
+  say "the last release or rollback was cut off"
+  if left=$(take_snapshot cut-off); then
+    say "the database it left behind is saved in $left"
+  else
+    say "WARNING: the database it left behind could not be saved"
+  fi
+  if [ "${1:-}" = fresh ]; then return; fi # a fresh database replaces whatever is there
+  recover || die "$(value "$CURRENT" VERSION) did not come back; ship a version with -ResetDb to start from a fresh database"
+  say "$(value "$CURRENT" VERSION) is back"
+}
+
+prepare_database() { # prepare_database keep | fresh | <dump>
+  case "$1" in
+    keep) start_db "$NEXT" ;;
+    fresh) empty_database "$NEXT" ;;
+    *) restore_snapshot "$NEXT" "$1" ;;
+  esac
+}
+
+switch() { # switch keep | fresh | <dump>: NEXT becomes CURRENT, or CURRENT comes back
+  local failed part=app reason="" outcome="is running again"
+  SECONDS=0
+  if prepare_database "$1" && start "$NEXT" && { [ "$1" != fresh ] || seed "$NEXT"; } \
+    && reason=$(smoke "$NEXT" 2>&1); then
+    mv "$NEXT" "$CURRENT"
+    settle
+    return
+  fi
+  failed=$(value "$NEXT" RELEASE)
+  # the part that is down knows the reason; the app would only say that it cannot reach it
+  if ! compose "$NEXT" exec -T db pg_isready -q -U crm < /dev/null 2> /dev/null; then
+    part=db
+  elif ! compose "$NEXT" exec -T caddy true < /dev/null 2> /dev/null; then
+    part=caddy
+  fi
+  say "--- last lines of the $part in $failed"
+  compose "$NEXT" logs --no-log-prefix --tail 30 "$part" || true
+  if [ ! -f "$CURRENT" ]; then
+    compose "$NEXT" stop
+    die "the first release did not work${reason:+: $reason}"
+  fi
+  say "--- going back to $(value "$CURRENT" VERSION)"
+  recover || outcome="did not come back either; ship a version with -ResetDb to start from a fresh database"
+  die "$failed did not work${reason:+: $reason}
+$(value "$CURRENT" VERSION) $outcome"
 }
 
 # --- commands ----------------------------------------------------------------------------------------------------
 
 release() {
-  local id="" branch="" site="" reset=no base snapshot="" unknown first=no
+  local id="" branch="" site="" database=keep base overlay unknown saved=""
   while [ $# -gt 0 ]; do
     case "$1" in
       --commit) id=$2 && shift 2 ;;
       --branch) branch=$2 && shift 2 ;;
       --site) site=$2 && shift 2 ;;
-      --reset-db) reset=yes && shift ;;
+      --reset-db) database=fresh && shift ;;
       *) die "unknown option $1" ;;
     esac
   done
@@ -237,71 +366,63 @@ release() {
   install -d "$ROOT/bin" "$RELEASES"
   install -d -m 700 "$SNAPSHOTS"
   install -m 755 "$upload/bin/stack.sh" "$ROOT/bin/stack.sh"
-  install -m 644 "$upload/bin/compose.test.yml" "$ROOT/bin/"
+  if cut_off; then resume "$database"; fi
   unpack "$upload" "$id"
+  # kept with the version and under a name of its own: going back, even to the same commit, must not bring newer settings
+  overlay=compose.test.$(sha256sum < "$upload/bin/compose.test.yml" | cut -c1-10).yml
+  install -m 644 "$upload/bin/compose.test.yml" "$RELEASES/$id/deploy/oracle/$overlay"
   write_settings "$site"
   base=$(sed -n 's/^ *APP_VERSION: str = "\(.*\)"$/\1/p' "$RELEASES/$id/backend/app/config.py")
-  printf 'RELEASE=%s\nSITE=%s\nVERSION=%s+%s.%s\n' "$id" "$site" "${base:-0}" "$branch" "$id" > "$NEXT"
+  printf 'RELEASE=%s\nOVERLAY=%s\nSITE=%s\nVERSION=%s+%s.%s\n' \
+    "$id" "$overlay" "$site" "${base:-0}" "$branch" "$id" > "$NEXT"
 
   check_isolation
   build "$id"
 
-  if [ ! -f "$CURRENT" ]; then
-    first=yes
-  else
+  if [ -f "$CURRENT" ]; then
     unknown=$(unknown_migrations "$id")
-    if [ -n "$unknown" ] && [ $reset = no ]; then
+    if [ -n "$unknown" ] && [ "$database" = keep ]; then
       die "the test database has been through migrations this version does not have: ${unknown//$'\n'/, }
 Ship it with -ResetDb to start from a fresh demo database (the present one is saved first)."
     fi
-    snapshot=$(take_snapshot)
-  fi
-
-  SECONDS=0
-  compose "$NEXT" up -d --no-build --wait db
-  if [ $first = yes ]; then
+    begin "$database"
+    saved=$(value "$UNFINISHED" SNAPSHOT)
+  else
+    database=fresh
     compose "$NEXT" run --rm --no-deps --user root --cap-add CHOWN app chown 10002:10002 /app/uploads < /dev/null
-  elif [ $reset = yes ]; then
-    empty_database "$NEXT"
   fi
-  if start "$NEXT" && { [ $first$reset = nono ] || seed "$NEXT"; } && smoke "$NEXT"; then
-    migrations_of "$id" > "$APPLIED"
-    if [ $first = no ] && [ "$(value "$CURRENT" RELEASE)" != "$id" ]; then
-      { grep -v '^SNAPSHOT=' "$CURRENT" && say "SNAPSHOT=$snapshot"; } > "$PREVIOUS"
-    fi
-    mv "$NEXT" "$CURRENT"
-    prune
-    say "running: $(value "$CURRENT" VERSION), restarted in $SECONDS s"
-    if [ -n "$snapshot" ] && [ $reset = yes ]; then say "the old database is saved in $snapshot"; fi
-    [[ $(production_state) == *"(healthy)"* ]] || say "WARNING: production is not healthy: $(production_state)"
-    return
-  fi
+  switch "$database"
 
-  say "--- last lines of the version that did not start"
-  compose "$NEXT" logs --no-log-prefix --tail 30 app || true
-  if [ $first = yes ]; then
-    compose "$NEXT" stop
-    die "the first release did not start"
-  fi
-  if [ $reset = yes ] || [ "$(migrations_of "$id")" != "$(cat "$APPLIED")" ]; then restore_snapshot "$CURRENT" "$snapshot"; fi
-  start "$CURRENT" || die "the new version failed and the old one did not come back; see: $ROOT/bin/stack.sh logs"
-  die "$id did not start; $(value "$CURRENT" VERSION) is running again"
+  prune
+  say "running: $(value "$CURRENT" VERSION), restarted in $SECONDS s"
+  if [ "$database" = fresh ] && [ -n "$saved" ]; then say "the old database is saved in $saved"; fi
+  [[ $(production_state) == *"(healthy)"* ]] || say "WARNING: production is not healthy: $(production_state)"
 }
 
-rollback() { # the previous version, with the database it had if the newer version changed the schema
-  local id saved
+rollback() { # the previous version; if the two differ in migrations, with the database it had
+  local id had database=keep
+  [ -f "$CURRENT" ] || die "nothing has been shipped yet"
+  if cut_off; then # then the version that ran before is what was asked for
+    resume
+    return
+  fi
   [ -f "$PREVIOUS" ] || die "there is no earlier version to go back to"
   id=$(value "$PREVIOUS" RELEASE)
-  saved=$(take_snapshot)
-  if [ -n "$(unknown_migrations "$id")" ]; then
-    restore_snapshot "$CURRENT" "$(value "$PREVIOUS" SNAPSHOT)"
-    say "the database is back to what it was before $(value "$CURRENT" RELEASE); the newer one is saved in $saved"
+  had=$(value "$PREVIOUS" SNAPSHOT)
+  docker image inspect "$PROJECT:$id" > /dev/null 2>&1 || die "the image of $id is gone; ship that commit again instead"
+  if ! cmp -s <(migrations_of "$(value "$CURRENT" RELEASE)") <(migrations_of "$id"); then
+    [ -f "$had" ] || die "the database $id had is gone; ship that commit again instead"
+    database=$had
   fi
-  if ! { start "$PREVIOUS" && smoke "$PREVIOUS"; }; then die "the earlier version did not start; see: $ROOT/bin/stack.sh logs"; fi
-  migrations_of "$id" > "$APPLIED"
-  { grep -v '^SNAPSHOT=' "$CURRENT" && say "SNAPSHOT=$saved"; } > "$NEXT"
-  grep -v '^SNAPSHOT=' "$PREVIOUS" > "$CURRENT"
-  mv "$NEXT" "$PREVIOUS"
+  begin
+  grep -v '^SNAPSHOT=' "$PREVIOUS" > "$NEXT"
+  switch "$database"
+
+  if [ "$database" = keep ]; then
+    say "the database stays as it is${had:+; the one this version had before is in $had}"
+  else
+    say "the database is the one this version had; the one in use until now is saved in $(value "$PREVIOUS" SNAPSHOT)"
+  fi
   say "running: $(value "$CURRENT" VERSION)"
 }
 
@@ -313,21 +434,24 @@ tunnel() { # tunnel [--off]: the token is read without echo and stays in a root-
     say "the tunnel is off: the test environment cannot be reached from outside"
     return
   fi
-  read -rsp "Paste the tunnel's install command or token from Cloudflare (nothing is shown): " input
+  read -rsp "Paste the tunnel's token from Cloudflare (nothing is shown): " input
   echo
   [[ $input =~ eyJ[A-Za-z0-9+/=_-]{60,} ]] || die "no tunnel token in what was pasted"
+  if [ -f "$SHARED/tunnel.env" ]; then mv "$SHARED/tunnel.env" "$SHARED/tunnel.old"; fi
   (umask 077 && printf 'TUNNEL_TOKEN=%s\n' "${BASH_REMATCH[0]}" > "$SHARED/tunnel.env")
-  start_tunnel "$CURRENT"
-  for _ in $(seq 1 15); do
-    if [[ $(compose "$CURRENT" --profile tunnel logs tunnel 2>&1) == *"Registered tunnel connection"* ]]; then
-      say "connected: https://$(value "$CURRENT" SITE)"
-      return
-    fi
-    sleep 2
-  done
-  compose "$CURRENT" --profile tunnel logs --no-log-prefix --tail 5 tunnel
-  remove_tunnel
-  die "the tunnel did not connect, and the token was not kept"
+  if start_tunnel "$CURRENT"; then
+    rm -f "$SHARED/tunnel.old"
+    say "connected: https://$(value "$CURRENT" SITE)"
+    return
+  fi
+  compose "$CURRENT" --profile tunnel logs --no-log-prefix --tail 5 tunnel || true
+  if [ ! -f "$SHARED/tunnel.old" ]; then
+    remove_tunnel
+    die "the tunnel did not connect, and the token was not kept"
+  fi
+  mv "$SHARED/tunnel.old" "$SHARED/tunnel.env"
+  start_tunnel "$CURRENT" || say "WARNING: the earlier token does not connect either"
+  die "the tunnel did not connect with the new token; the earlier one is back"
 }
 
 status() {
@@ -338,11 +462,21 @@ status() {
   fi
   say "running:    $(value "$CURRENT" VERSION)"
   if [ -f "$PREVIOUS" ]; then say "previous:   $(value "$PREVIOUS" VERSION)"; fi
+  if [ -f "$UNFINISHED" ]; then
+    if flock -n "$ROOT/.lock" true; then
+      say "WARNING:    a release or rollback was cut off; the next one puts $(value "$CURRENT" RELEASE) back first"
+    else
+      say "            a release or rollback is under way"
+    fi
+  fi
   say "address:    https://$(value "$CURRENT" SITE)$([ -f "$SHARED/tunnel.env" ] || printf ' (no tunnel yet: stack.sh tunnel)')"
   say "production: $(production_state)"
   say "memory:     $(awk '/MemAvailable/ {print int($2 / 1024)}' /proc/meminfo) MB free on the VM"
+  docker ps -a --filter label=com.docker.compose.project=$PROJECT --format '  {{.Names}}  {{.Status}}'
   mapfile -t containers < <(docker ps -q --filter label=com.docker.compose.project=$PROJECT)
-  docker stats --no-stream --format '  {{.Name}}  {{.MemUsage}}' "${containers[@]}"
+  if [ ${#containers[@]} -gt 0 ]; then # without names "docker stats" would list production's containers
+    docker stats --no-stream --format '  {{.Name}}  {{.MemUsage}}' "${containers[@]}"
+  fi
 }
 
 logs() { # logs [lines]

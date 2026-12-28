@@ -71,7 +71,18 @@ ssh ubuntu@<ip> 'sudo ls -1t /var/backups/qazaq-crm | head -2'
 ssh ubuntu@<ip> 'sudo cat /var/backups/qazaq-crm/<file>' > <file>
 ```
 
-Restore a dump: `sudo docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --clean --if-exists' < crm-<stamp>.dump`.
+Restore a dump into an empty database. `pg_restore --clean` alone would leave the tables of newer migrations behind, and
+the next update would stop at a migration that finds its table already there.
+
+```bash
+cd /opt/qazaq-crm/deploy/oracle
+sudo systemctl start qazaq-crm-backup.service   # save the present state: dropdb deletes it
+sudo docker compose stop app
+sudo docker compose exec -T db sh -c 'dropdb -U "$POSTGRES_USER" --force "$POSTGRES_DB" && createdb -U "$POSTGRES_USER" "$POSTGRES_DB"'
+sudo cat /var/backups/qazaq-crm/crm-<stamp>.dump |
+  sudo docker compose exec -T db sh -c 'pg_restore -U "$POSTGRES_USER" -d "$POSTGRES_DB" --exit-on-error'
+sudo docker compose start app
+```
 
 ## Update
 

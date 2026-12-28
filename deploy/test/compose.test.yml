@@ -19,8 +19,14 @@ services:
     cpu_shares: 256
     oom_score_adj: 500
     environment:
+      # here and not only in crm.conf, so that a branch made for the lab stand cannot switch its modes on
+      ENVIRONMENT: production
+      CRM_MODE: clean
+      STAND_CONTROL_ENABLED: "false"
       BASE_URL: https://${SITE:?}
       CORS_ORIGINS: https://${SITE:?}
+      # nothing reads the request log file here, and nothing would keep it from filling production's disk
+      LOG_SHIPPER: "null"
       # shown by /health and sent to Sentry as the release
       APP_VERSION: ${VERSION:?}
     # the image checks itself every 30 s; a release should not wait that long for the first answer
@@ -34,6 +40,7 @@ services:
     oom_score_adj: 500
     # ports 80 and 443 belong to production; visitors come through the tunnel
     ports: !reset []
+    networks: [default, edge]
     environment:
       # the tunnel is the only client Caddy sees, so the visitor's address comes from Cloudflare's header
       CADDY_SERVER_OPTIONS: |
@@ -44,10 +51,19 @@ services:
     image: cloudflare/cloudflared:2026.12.2@sha256:1984c699f48667554b8249e4f4953bf3d217ec20a9f6974a3770fb79712087e4
     # starts once "stack.sh tunnel" has stored the token
     profiles: [tunnel]
-    command: ["tunnel", "--no-autoupdate", "run"]
+    command: ["tunnel", "--no-autoupdate", "--metrics", "127.0.0.1:20241", "run"]
+    # healthy means connected to Cloudflare, not only started
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:20241", "ready"]
+      interval: 60s
+      timeout: 10s
+      start_period: 60s
+      start_interval: 2s
     env_file:
       - path: /opt/qazaq-crm-test/shared/tunnel.env
         required: false
+    # Caddy only: a route added in Cloudflare by mistake cannot lead to the database or past Caddy to the app
+    networks: [edge]
     restart: unless-stopped
     read_only: true
     security_opt:
@@ -65,3 +81,6 @@ services:
         max-file: "3"
     depends_on:
       - caddy
+
+networks:
+  edge:
