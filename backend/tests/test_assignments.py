@@ -140,3 +140,12 @@ def test_assignment_2_returns_its_two_artifacts(client, tmp_path, monkeypatch):
     r = client.get("/api/deep-learning/assignment-2")
     assert r.status_code == 200
     assert r.json() == {"part1": {"rows": 3}, "part2": None}
+
+
+def test_assignment_2_models_need_a_login(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(deep_learning, "A2_ARTIFACT_DIR", tmp_path)
+    assert client.get("/api/deep-learning/assignment-2/models").status_code == 401
+    _login(client, "viewer")
+    assert client.get("/api/deep-learning/assignment-2/models").json() == {"web_models": None}
+    (tmp_path / "web_models.json").write_text('{"url": {}}', encoding="utf-8")
+    assert client.get("/api/deep-learning/assignment-2/models").json() == {"web_models": {"url": {}}}

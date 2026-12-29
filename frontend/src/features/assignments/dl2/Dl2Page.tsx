@@ -9,6 +9,7 @@ import { useResource } from "../../../lib/useResource";
 import { DataState, DataTable, PageHeader, Section, type Column } from "../../../ui";
 import { isObj } from "../dl1/artifacts";
 import type { AssignmentPageProps } from "../registry";
+import { LiveCheck } from "./LiveCheck";
 import { modelRows, numberAt, type ModelRow } from "./results";
 import styles from "../dl1/Dl1.module.css";
 
@@ -93,6 +94,9 @@ export function Dl2Page({ assignment }: AssignmentPageProps) {
       />
       {allowed && (
         <div className={styles.results}>
+          <Section title={tr(lang, "Проверить самому", "Try it yourself")}>
+            <LiveCheck />
+          </Section>
           <DataState resource={results} loadingLabel={tr(lang, "Загружаем результаты ноутбуков…", "Loading notebook results…")}>
             {(data) => (
               <>

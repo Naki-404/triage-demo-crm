@@ -44,6 +44,8 @@ A2_ARTIFACT_DIR = (
     else Path(__file__).resolve().parents[3] / "Deep Learning" / "assignment2" / "artifacts"
 )
 A2_ARTIFACT_NAMES = ("part1", "part2")
+# weights of the two networks (tools/export_web_models.py); the page runs them in the browser
+A2_MODEL_NAMES = ("web_models",)
 
 
 @dataclass(frozen=True, slots=True)
@@ -108,3 +110,8 @@ def results(request: Request, user: User = Depends(ANY_ROLE)) -> dict[str, Any]:
 @router.get("/assignment-2")
 def assignment_2(request: Request, user: User = Depends(ANY_ROLE)) -> dict[str, Any]:
     return _collect(A2_ARTIFACT_DIR, A2_ARTIFACT_NAMES, request)
+
+
+@router.get("/assignment-2/models")
+def assignment_2_models(request: Request, user: User = Depends(ANY_ROLE)) -> dict[str, Any]:
+    return _collect(A2_ARTIFACT_DIR, A2_MODEL_NAMES, request)

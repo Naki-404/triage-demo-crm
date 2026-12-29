@@ -11,6 +11,7 @@ pip install -r requirements.txt
 python tools/build_notebooks.py part1 part2 part3
 python tools/make_manifests.py       # split ids and hashes; stops if they differ from the notebooks
 python redteam/attack.py
+python tools/export_web_models.py    # weights for the check form on the CRM page
 python predict.py input.csv -o output.csv
 ```
 `tools/build_notebooks.py` writes the notebooks from `tools/cells_part*.py` and executes them.

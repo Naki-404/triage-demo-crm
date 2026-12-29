@@ -1,0 +1,35 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--q-4);
+  max-width: 760px;
+}
+
+.text {
+  width: 100%;
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-sm);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--q-3);
+}
+
+.input {
+  display: block;
+  padding: var(--q-2) 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+  font-family: var(--q-font-mono);
+  font-size: var(--q-text-sm);
+}
+
+.cut {
+  display: block;
+  font-family: var(--q-font-ui);
+  font-size: var(--q-text-xs);
+  color: var(--q-ink-3);
+}
