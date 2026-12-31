@@ -5,6 +5,7 @@ import errno
 import io
 import json
 import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -12,6 +13,7 @@ import pytest
 from app import logging_ecs
 from app.config import settings
 from app.logging_ecs import FileShipper
+from app.observe import mask_text
 
 
 def _lines(path: Path) -> list[dict]:
@@ -180,8 +182,28 @@ def test_names_of_suspicious_headers_are_cut(client, shipped):
 
 
 def test_a_long_query_is_cut_before_masking(client, shipped, monkeypatch):
-    """Masking time grows with the square of the length: 50,000 characters held up every other request for seconds."""
+    """Every other request waits while a text is masked, so the client must not decide how long that text is."""
     masked: list[int] = []
     monkeypatch.setattr(logging_ecs, "mask_text", lambda text: masked.append(len(text)) or text)
     client.get("/health?" + "q" * 50_000)
     assert masked == [logging_ecs.MAX_LOGGED_BODY]
+
+
+@pytest.mark.parametrize("text", ["q" * 60_000, "a@" + "b" * 60_000, "a." * 30_000], ids=["word", "word after @", "dots"])
+def test_masking_time_does_not_grow_with_the_square_of_the_length(text):
+    started = time.process_time()
+    mask_text(text)
+    assert time.process_time() - started < 1  # many seconds when an address may have any length before the @
+
+
+@pytest.mark.parametrize(
+    ("text", "masked"),
+    [
+        ("a.b+c@mail.kz", "[email]"),
+        ("to=ivan@mail.kz+dana@bar.example", "to=[email][email]"),  # a + is a space in a query
+        ("<ivan@sub.example.co.uk>", "<[email]>"),
+        ("x" * 64 + "@mail.kz", "[email]"),  # the longest name an address may have
+    ],
+)
+def test_addresses_are_masked_as_a_whole(text, masked):
+    assert mask_text(text) == masked
