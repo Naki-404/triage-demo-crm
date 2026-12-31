@@ -173,7 +173,7 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
                 "trace.id": request_id,
                 "http.request.method": request.method,
                 "url.path": request.url.path,
-                # cut before masking as well: masking time grows with the square of the length
+                # cut before masking as well: all other requests wait while a text is masked
                 "url.query": mask_text(request.url.query[:MAX_LOGGED_BODY]) if request.url.query else None,
                 "http.response.status_code": status_code,
                 "event.duration": duration_ms * 1_000_000,

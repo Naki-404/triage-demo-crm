@@ -19,7 +19,9 @@ logger = logging.getLogger("crm.observe")
 REQUEST_ID_RE = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 _IIN_RE = re.compile(r"(?<!\d)\d{12}(?!\d)")
 _PHONE_RE = re.compile(r"\+?\d[\d\s().-]{8,}\d")
-_EMAIL_RE = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+# An address has at most 64 characters before the @ (RFC 5321). Without that limit every letter of a long word is tried
+# against the rest of the word: the time grows with the square of the length, and all other requests wait for it.
+_EMAIL_RE = re.compile(r"[\w.+-]{1,64}@[\w-]+(?:\.[\w-]+)+")
 # Any JSON field whose name ends like a secret: password, new_password, current_password, card_token, ...
 _SECRET_FIELD_RE = re.compile(r'("\w*(?:password|token|secret|signature)"\s*:\s*")(?:[^"\\]|\\.)*("|$)', re.IGNORECASE)
 MAX_BODY_CHARS = 2000
