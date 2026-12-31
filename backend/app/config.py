@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     LOG_LEVEL: str = "INFO"
     LOG_SHIPPER: str = "file"  # file | elasticsearch | null
     LOG_FILE_PATH: str = "logs/crm-ecs.jsonl"
+    # The log takes at most LOG_FILE_MAX_BYTES * LOG_FILE_COUNT of the disk (the current file counts too)
+    LOG_FILE_MAX_BYTES: int = Field(default=20 * 1024 * 1024, ge=1024 * 1024)
+    LOG_FILE_COUNT: int = Field(default=5, ge=2, le=100)
     ELASTICSEARCH_URL: str | None = None
     ELASTICSEARCH_INDEX: str = "crm-logs"
 

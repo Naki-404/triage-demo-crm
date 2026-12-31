@@ -67,10 +67,14 @@ CSIP source settings once an Elasticsearch is available:
 
 CRM side: `LOG_SHIPPER=elasticsearch`, `ELASTICSEARCH_URL=<url>` (basic auth may go in the URL),
 `ELASTICSEARCH_INDEX=crm-logs`. Until then the same lines are written to `/app/logs/crm-ecs.jsonl` in the `logs`
-volume.
+volume. That file is rotated at 20 MB: `crm-ecs.jsonl.1` is the newest old file, `.4` the oldest, 100 MB in all
+(`LOG_FILE_MAX_BYTES`, `LOG_FILE_COUNT`).
 
 Fields of each request line: `@timestamp`, `trace.id`, `http.request.method`, `url.path`, `url.query` (masked),
 `http.response.status_code`, `event.duration`, `client.ip`, `user.id`, `user_agent.original`, `log.level`
 (error for 5xx, warning for 4xx, else info), `service.name=qazaq-crm`, `service.environment`, `message`; for 4xx/5xx
 also the masked request body; `event.action`, `event.outcome`, `error.type`, `error.message` when the app recorded an
 event; `http.request.headers.suspicious` for headers that look like injections.
+
+Text the client sends is cut: `url.path`, `url.query`, `user_agent.original` and `message` at 2,000 characters,
+`http.request.headers.suspicious` at 20 names of 100 characters.
