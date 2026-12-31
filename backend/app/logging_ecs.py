@@ -20,7 +20,7 @@ from starlette.responses import Response
 
 from .config import settings
 from .models import utcnow
-from .observe import mask_text, report_suspicious, request_fields, suspicious_headers, valid_request_id
+from .observe import MAX_BODY_CHARS, mask_text, report_suspicious, request_fields, suspicious_headers, valid_request_id
 
 request_id_var: ContextVar[str] = ContextVar("request_id", default="-")
 logger = logging.getLogger("crm.ecs")
@@ -37,13 +37,38 @@ class NullShipper(LogShipper):
 
 
 class FileShipper(LogShipper):
-    def __init__(self, path: str):
+    """One JSON line per event in at most `max_files` files of `max_bytes`: `path` is the current one, `path`.1 the
+    newest old one, and the oldest is removed. A line that cannot be written (full disk, failed rotation) is dropped
+    and reported: logs must not take the application down, and a file that cannot be rotated must not grow either."""
+
+    # one lock for all instances: two threads can both create a shipper right after the start
+    _lock = threading.Lock()
+
+    def __init__(self, path: str, max_bytes: int, max_files: int):
         self.path = Path(path)
+        self.max_bytes = max_bytes
+        self.max_files = max_files
         self.path.parent.mkdir(parents=True, exist_ok=True)
 
     def ship(self, event: dict[str, Any]) -> None:
-        with self.path.open("a", encoding="utf-8") as f:
-            f.write(json.dumps(event, ensure_ascii=False) + "\n")
+        line = (json.dumps(event, ensure_ascii=False) + "\n").encode("utf-8")
+        try:
+            with self._lock:
+                size = self.path.stat().st_size if self.path.exists() else 0
+                if size and size + len(line) > self.max_bytes:
+                    self._rotate()
+                with self.path.open("ab") as f:
+                    f.write(line)
+        except OSError:
+            logger.exception("request log line dropped")
+
+    def _rotate(self) -> None:
+        names = [self.path, *(self.path.with_name(f"{self.path.name}.{n}") for n in range(1, self.max_files))]
+        # Files move only up to the first free number, so repeated errors do not push out an old file each time
+        # (logging's RotatingFileHandler loses them that way, and it counts characters, not bytes).
+        last = next((n for n, name in enumerate(names) if not name.exists()), self.max_files - 1)
+        for n in range(last, 0, -1):
+            names[n - 1].replace(names[n])
 
 
 class ElasticsearchBulkShipper(LogShipper):
@@ -92,7 +117,7 @@ class ElasticsearchBulkShipper(LogShipper):
 def get_shipper() -> LogShipper:
     kind = (settings.LOG_SHIPPER or "null").lower()
     if kind == "file":
-        return FileShipper(settings.LOG_FILE_PATH)
+        return FileShipper(settings.LOG_FILE_PATH, settings.LOG_FILE_MAX_BYTES, settings.LOG_FILE_COUNT)
     if kind == "elasticsearch":
         if not settings.ELASTICSEARCH_URL:
             logger.warning("LOG_SHIPPER=elasticsearch but ELASTICSEARCH_URL is empty; using null")
@@ -112,6 +137,11 @@ def shipper() -> LogShipper:
 
 
 MAX_LOGGED_BODY = 8192
+# Anybody can add a line without signing in, so a line takes only this much of a text the client sent
+# (mask_text() cuts the query, the body and error.message at the same length)
+MAX_LOGGED_TEXT = MAX_BODY_CHARS
+MAX_SUSPICIOUS_HEADERS = 20
+MAX_HEADER_NAME = 100
 
 
 class RequestContextMiddleware(BaseHTTPMiddleware):
@@ -120,7 +150,8 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
         token = request_id_var.set(request_id)
         fields_token = request_fields.set({})
         sentry_sdk.set_tag("request_id", request_id)
-        odd_headers = suspicious_headers(request)
+        # only the first ones: each lookup of a value below goes through all headers of the request
+        odd_headers = suspicious_headers(request)[:MAX_SUSPICIOUS_HEADERS]
         if odd_headers:
             report_suspicious(
                 "headers",
@@ -142,7 +173,8 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
                 "trace.id": request_id,
                 "http.request.method": request.method,
                 "url.path": request.url.path,
-                "url.query": mask_text(request.url.query) if request.url.query else None,
+                # cut before masking as well: masking time grows with the square of the length
+                "url.query": mask_text(request.url.query[:MAX_LOGGED_BODY]) if request.url.query else None,
                 "http.response.status_code": status_code,
                 "event.duration": duration_ms * 1_000_000,
                 "client.ip": request.client.host if request.client else None,
@@ -162,11 +194,20 @@ class RequestContextMiddleware(BaseHTTPMiddleware):
             parts = (request.method, request.url.path, status_code, event.get("error.message"))
             event["message"] = " ".join(str(x) for x in parts if x)
             try:
-                shipper().ship({k: v for k, v in event.items() if v is not None})
+                shipper().ship({k: _cut(v) for k, v in event.items() if v is not None})
             except Exception:
                 logger.exception("log ship failed")
             request_fields.reset(fields_token)
             request_id_var.reset(token)
+
+
+def _cut(value: Any, limit: int = MAX_LOGGED_TEXT) -> Any:
+    """The value of a log field without the part that makes it too long."""
+    if isinstance(value, str):
+        return value[:limit]
+    if isinstance(value, list):  # names of suspicious headers
+        return [_cut(item, MAX_HEADER_NAME) for item in value]
+    return value
 
 
 async def _masked_body(request: Request) -> str | None:
