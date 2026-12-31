@@ -423,6 +423,18 @@ export type DlResults = Record<DlArtifactName, Artifact<unknown>>;
 /** GET /api/deep-learning/assignment-2: plain JSON written by the notebooks, without an envelope. */
 export type Dl2Results = Record<"part1" | "part2", unknown>;
 
+/** One exported network: float32 weights as base64, tokens mapped to embedding rows. */
+export type Dl2Network = {
+  vocab: Record<string, number>;
+  max_len: number;
+  threshold: number;
+  weights: Record<string, { shape: number[]; data: string }>;
+  checks: { input: string; score: number }[];
+};
+
+/** GET /api/deep-learning/assignment-2/models (Deep Learning/assignment2/tools/export_web_models.py). */
+export type Dl2Models = { web_models: { url: Dl2Network; events: Dl2Network } | null };
+
 // ------------------------------------------------------------------------------------- security / ML (W6)
 /**
  * Mirrors backend/app/ml/contract.py (anomaly scoring of the CRM's own requests, PLAN.md decision 6).
