@@ -1,4 +1,4 @@
-"""Draw the precision-recall curves of notebook cell 12 again, with letters that can be read on a projector.
+"""Draw the precision-recall curves of notebook cell 13 again, with letters that can be read on a projector.
 
     python tools/slide_chart.py        # from "Deep Learning/midterm", after the notebook
 

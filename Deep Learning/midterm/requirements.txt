@@ -1,4 +1,4 @@
-# Python 3.14.4, Windows 11. Everything runs on the CPU.
+# Python 3.14, Windows 11. Everything runs on the CPU.
 torch==2.16.0
 numpy==2.5.5
 pandas==3.1.2
