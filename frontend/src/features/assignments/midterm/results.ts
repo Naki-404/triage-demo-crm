@@ -41,6 +41,7 @@ const RUSSIAN: Record<string, string> = {
   "validation and test": "validation и test",
   "TF-IDF + logistic regression": "TF-IDF + логистическая регрессия",
   "raw URLs, random split": "исходные URL, случайное деление",
+  "full URLs after cleaning, random split": "полные URL после очистки, случайное деление",
   "host names, random split": "имена сайтов, случайное деление",
   "host names, split by domain (ours)": "имена сайтов, деление по доменам (наше)",
   "random split": "Случайное деление",

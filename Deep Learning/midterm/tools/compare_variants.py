@@ -26,7 +26,7 @@ from sklearn.metrics import average_precision_score
 from torch import nn
 
 HERE = Path(__file__).resolve().parents[1]
-CSV = HERE / "data" / "PhiUSIIL_Phishing_URL_Dataset.csv"
+CSV = next(p for p in (HERE / "data", HERE.parent / "assignment2" / "data") if p.exists()) / "PhiUSIIL_Phishing_URL_Dataset.csv"
 SECOND_LEVEL = {"co", "com", "org", "net", "gov", "ac", "edu", "gob", "go", "or", "ne"}
 SEEDS = (42, 43, 44)
 TFIDF = [(cap, marks) for marks in (False, True) for cap in (20_000, 50_000, 100_000)]
@@ -133,6 +133,7 @@ def run_mlp(train, val, which, seed):
 
 def weighted_ap(y, score):
     """Average precision as a function of row weights; the same value as scikit-learn, but sorted only once."""
+    score = score.astype(np.float64)                                  # scikit-learn rounds the sums of float32 scores
     order = np.argsort(-score, kind="stable")
     y, last = y[order], np.r_[np.diff(score[order]) != 0, True]      # equal scores share one threshold
 
@@ -153,7 +154,7 @@ def main():
     assert not pd.concat([train, val]).host.str.contains(r"[\^$]").any()      # the marks are not used in host names
     jobs = [delayed(run_mlp)(train, val, which, seed) for which in INPUTS for seed in SEEDS]
     jobs += [delayed(run_tfidf)(train, val, *variant) for variant in TFIDF]
-    runs = Parallel(n_jobs=3)(jobs)
+    runs = Parallel(n_jobs=6)(jobs)          # 6 processes with 4 threads each
 
     y = val.y.to_numpy()
     groups = pd.factorize(val.host.map(registered_domain).str.replace(r"\d+", "0", regex=True))[0]
