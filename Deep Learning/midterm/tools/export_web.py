@@ -53,13 +53,14 @@ def load_models():
     w = net["state_dict"]
 
     def score_classical(hosts):
-        return classical["classifier"].predict_proba(classical["vectorizer"].transform(hosts))[:, 1]
+        start, end = classical["marks"]
+        return classical["classifier"].predict_proba(classical["vectorizer"].transform([start + h + end for h in hosts]))[:, 1]
 
     def score_mlp(hosts):
         x = torch.zeros((len(hosts), net["max_len"]), dtype=torch.int64)
         for row, host in enumerate(hosts):
-            ids = [net["chars"].get(c, 1) for c in host[:net["max_len"]]]
-            x[row, :len(ids)] = torch.tensor(ids, dtype=torch.int64)
+            ids = [net["chars"].get(c, 1) for c in host[-net["max_len"]:]]      # the end of the name, right-aligned
+            x[row, net["max_len"] - len(ids):] = torch.tensor(ids, dtype=torch.int64)
         h = torch.relu(w["embedding.weight"][x].flatten(1) @ w["hidden.weight"].T + w["hidden.bias"])
         return torch.sigmoid(h @ w["out.weight"].T + w["out.bias"]).squeeze(1).numpy()
 

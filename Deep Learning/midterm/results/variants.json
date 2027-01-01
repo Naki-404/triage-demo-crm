@@ -1,0 +1,184 @@
+{
+  "validation rows": 31291,
+  "bootstrap": "1,000 draws of whole domain groups, seed 42",
+  "variants": [
+    {
+      "family": "tfidf",
+      "variant": "20,000 fragments",
+      "validation PR-AUC": 0.9119994715042163,
+      "by seed": {
+        "42": 0.9119994715042163
+      },
+      "difference": 0.0,
+      "low": 0.0,
+      "high": 0.0,
+      "details": [
+        {
+          "fragments": 20000,
+          "seconds": 6.494126499999766
+        }
+      ]
+    },
+    {
+      "family": "tfidf",
+      "variant": "50,000 fragments",
+      "validation PR-AUC": 0.9106022886806964,
+      "by seed": {
+        "42": 0.9106022886806964
+      },
+      "difference": -0.0013971828235199713,
+      "low": -0.0032713584361455106,
+      "high": -0.00025702443935869695,
+      "details": [
+        {
+          "fragments": 50000,
+          "seconds": 5.0337603999996645
+        }
+      ]
+    },
+    {
+      "family": "tfidf",
+      "variant": "100,000 fragments",
+      "validation PR-AUC": 0.9085622506677755,
+      "by seed": {
+        "42": 0.9085622506677755
+      },
+      "difference": -0.003437220836440824,
+      "low": -0.006077476565747616,
+      "high": -0.0017257948510231798,
+      "details": [
+        {
+          "fragments": 100000,
+          "seconds": 5.823551399998905
+        }
+      ]
+    },
+    {
+      "family": "tfidf",
+      "variant": "20,000 fragments, start and end marked",
+      "validation PR-AUC": 0.9134166022520919,
+      "by seed": {
+        "42": 0.9134166022520919
+      },
+      "difference": 0.001417130747875528,
+      "low": 0.0002838808582238173,
+      "high": 0.003057268811351657,
+      "details": [
+        {
+          "fragments": 20000,
+          "seconds": 5.796864399999322
+        }
+      ]
+    },
+    {
+      "family": "tfidf",
+      "variant": "50,000 fragments, start and end marked",
+      "validation PR-AUC": 0.913088106581803,
+      "by seed": {
+        "42": 0.913088106581803
+      },
+      "difference": 0.0010886350775866083,
+      "low": -0.00024729897188053017,
+      "high": 0.002753021987731849,
+      "details": [
+        {
+          "fragments": 50000,
+          "seconds": 4.843409600000086
+        }
+      ]
+    },
+    {
+      "family": "tfidf",
+      "variant": "100,000 fragments, start and end marked",
+      "validation PR-AUC": 0.9136882374624894,
+      "by seed": {
+        "42": 0.9136882374624894
+      },
+      "difference": 0.001688765958273053,
+      "low": 0.0004381300162311059,
+      "high": 0.003573607266718889,
+      "details": [
+        {
+          "fragments": 100000,
+          "seconds": 4.0205257999987225
+        }
+      ]
+    },
+    {
+      "family": "mlp",
+      "variant": "first 36",
+      "validation PR-AUC": 0.8747365460764748,
+      "by seed": {
+        "42": 0.8757986466952961,
+        "43": 0.8741707055422618,
+        "44": 0.8742402859918663
+      },
+      "difference": 0.0,
+      "low": 0.0,
+      "high": 0.0,
+      "details": [
+        {
+          "best epoch": 10
+        },
+        {
+          "best epoch": 15
+        },
+        {
+          "best epoch": 11
+        }
+      ]
+    },
+    {
+      "family": "mlp",
+      "variant": "last 36",
+      "validation PR-AUC": 0.8754702205402883,
+      "by seed": {
+        "42": 0.8771993833775479,
+        "43": 0.8745733667638964,
+        "44": 0.8746379114794207
+      },
+      "difference": 0.0007336744638135606,
+      "low": -9.567176711341995e-05,
+      "high": 0.002076732580277529,
+      "details": [
+        {
+          "best epoch": 10
+        },
+        {
+          "best epoch": 15
+        },
+        {
+          "best epoch": 12
+        }
+      ]
+    },
+    {
+      "family": "mlp",
+      "variant": "last 36, right-aligned",
+      "validation PR-AUC": 0.892624275427831,
+      "by seed": {
+        "42": 0.8919995758224828,
+        "43": 0.8929490461639331,
+        "44": 0.8929242042970772
+      },
+      "difference": 0.017887729351356185,
+      "low": 0.009691611230232136,
+      "high": 0.032721672352543606,
+      "details": [
+        {
+          "best epoch": 10
+        },
+        {
+          "best epoch": 10
+        },
+        {
+          "best epoch": 7
+        }
+      ]
+    }
+  ],
+  "chosen": {
+    "tfidf": "100,000 fragments, start and end marked",
+    "mlp": "last 36, right-aligned"
+  }
+}

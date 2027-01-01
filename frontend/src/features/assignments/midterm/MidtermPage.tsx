@@ -168,7 +168,7 @@ function Audit({ data }: { data: unknown }) {
   return (
     <div className={styles.stack}>
       <DataTable
-        caption={tr(lang, "Одна и та же классическая модель на трёх наборах", "The same classical model on three set-ups")}
+        caption={tr(lang, "Одна и та же классическая модель на четырёх наборах", "The same classical model on four set-ups")}
         columns={[
           named("variant", tr(lang, "Данные и деление", "Data and split"), lang),
           ...metrics(),

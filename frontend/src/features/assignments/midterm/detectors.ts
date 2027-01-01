@@ -27,7 +27,7 @@ function tfidf({ min_n, max_n, fragments, idf, weights, bias }: Models["tfidf"])
   const idfs = floats(idf);
   const coef = floats(weights);
   return (host) => {
-    const chars = Array.from(host); // by code point, like Python
+    const chars = Array.from(`^${host}$`); // the start and the end are marked; by code point, like Python
     const counts = new Map<number, number>();
     for (let n = min_n; n <= max_n; n++) {
       for (let i = 0; i + n <= chars.length; i++) {
@@ -46,7 +46,7 @@ function tfidf({ min_n, max_n, fragments, idf, weights, bias }: Models["tfidf"])
   };
 }
 
-/** One vector per character, all positions side by side, a ReLU layer and one linear unit. */
+/** One vector for each of the last `max_len` characters, aligned to the right edge, then a ReLU layer and one linear unit. */
 function mlp({ chars, max_len, weights }: Models["mlp"]): (host: string) => number {
   const tensor = (name: string) => {
     const entry = weights[name];
@@ -61,8 +61,8 @@ function mlp({ chars, max_len, weights }: Models["mlp"]): (host: string) => numb
   const emb = embedding.size[1]!;
   const units = hidden.size[0]!;
   return (host) => {
-    const ids = Array.from(host).slice(0, max_len).map((c) => (Object.hasOwn(chars, c) ? chars[c]! : UNKNOWN));
-    while (ids.length < max_len) ids.push(PAD);
+    const known = Array.from(host).slice(-max_len).map((c) => (Object.hasOwn(chars, c) ? chars[c]! : UNKNOWN));
+    const ids = [...new Array<number>(max_len - known.length).fill(PAD), ...known];
     let logit = outBias;
     for (let u = 0; u < units; u++) {
       let sum = hiddenBias[u]!;
