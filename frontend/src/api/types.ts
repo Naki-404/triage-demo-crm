@@ -435,6 +435,19 @@ export type Dl2Network = {
 /** GET /api/deep-learning/assignment-2/models (Deep Learning/assignment2/tools/export_web_models.py). */
 export type Dl2Models = { web_models: { url: Dl2Network; events: Dl2Network } | null };
 
+/** GET /api/deep-learning/midterm: what the midterm notebook saved, without an envelope. */
+export type MidtermResults = { results: unknown };
+
+/** GET /api/deep-learning/midterm/models (Deep Learning/midterm/tools/export_web.py); float32 arrays as base64. */
+export type MidtermModels = {
+  models: {
+    /** `fragments` are joined by line breaks; `idf` and `weights` follow the same order. */
+    tfidf: { min_n: number; max_n: number; fragments: string; idf: string; weights: string; bias: number; threshold: number };
+    mlp: { chars: Record<string, number>; max_len: number; threshold: number; weights: Record<string, { shape: number[]; data: string }> };
+    checks: { input: string; host: string; tfidf: number; mlp: number }[];
+  } | null;
+};
+
 // ------------------------------------------------------------------------------------- security / ML (W6)
 /**
  * Mirrors backend/app/ml/contract.py (anomaly scoring of the CRM's own requests, PLAN.md decision 6).

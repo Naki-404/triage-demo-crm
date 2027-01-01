@@ -149,3 +149,17 @@ def test_assignment_2_models_need_a_login(client, tmp_path, monkeypatch):
     assert client.get("/api/deep-learning/assignment-2/models").json() == {"web_models": None}
     (tmp_path / "web_models.json").write_text('{"url": {}}', encoding="utf-8")
     assert client.get("/api/deep-learning/assignment-2/models").json() == {"web_models": {"url": {}}}
+
+
+def test_midterm_returns_results_and_models_separately(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(deep_learning, "MIDTERM_DIR", tmp_path)
+    for path in ("/api/deep-learning/midterm", "/api/deep-learning/midterm/models"):
+        assert client.get(path).status_code == 401
+    _login(client, "viewer")
+    (tmp_path / "results.json").write_text('{"baselines": []}', encoding="utf-8")
+    assert client.get("/api/deep-learning/midterm").json() == {"results": {"baselines": []}}
+    assert client.get("/api/deep-learning/midterm/models").json() == {"models": None}
+
+
+def test_midterm_folder_is_inside_the_mounted_one():
+    assert deep_learning.MIDTERM_DIR.parent == deep_learning.ARTIFACT_DIR

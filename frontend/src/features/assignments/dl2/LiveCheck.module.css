@@ -19,6 +19,7 @@
 
 .input {
   display: block;
+  min-width: 180px; /* on a phone the table scrolls instead of squeezing the address */
   padding: var(--q-2) 0;
   white-space: normal;
   overflow-wrap: anywhere;
