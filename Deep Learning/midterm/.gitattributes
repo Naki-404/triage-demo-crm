@@ -1,0 +1,2 @@
+# the notebook prints the SHA-256 of these files, so Git must not change their line ends
+splits/*.csv text eol=lf

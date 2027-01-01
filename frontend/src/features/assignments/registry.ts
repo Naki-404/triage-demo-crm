@@ -3,9 +3,10 @@
  * (lazy, so the index does not load every assignment page).
  */
 import { lazy, type ComponentType, type LazyExoticComponent } from "react";
-import { getDl2Results, getDlResults } from "../../api/assignments";
+import { getDl2Results, getDlResults, getMidtermResults } from "../../api/assignments";
 import { dl1Progress, type Progress } from "./dl1/tasks";
 import { dl2Progress } from "./dl2/results";
+import { midtermProgress } from "./midterm/results";
 
 export type Text = { ru: string; en: string };
 
@@ -69,7 +70,21 @@ export const ASSIGNMENTS: readonly Assignment[] = [
     progress: async (signal) => dl2Progress(await getDl2Results({ signal })),
   },
   upcoming("dl-3", "DL-3", "Задание 3", "Assignment 3"),
-  upcoming("dl-midterm", "MID", "Mid term", "Mid term"),
+  {
+    slug: "dl-midterm",
+    code: "MID",
+    course: "Deep Learning in Cybersecurity",
+    title: {
+      ru: "Mid term: фишинг на незнакомых доменах",
+      en: "Midterm: phishing on unseen domains",
+    },
+    summary: {
+      ru: "PhiUSIIL без подсказок формата: очистка, разбиение по доменам, две базовые модели (TF-IDF с логистической регрессией и MLP) и проверка утечки.",
+      en: "PhiUSIIL without its format shortcuts: cleaning, a split by domain, two baselines (TF-IDF with logistic regression, and an MLP) and a leakage audit.",
+    },
+    page: lazy(async () => ({ default: (await import("./midterm/MidtermPage")).MidtermPage })),
+    progress: async (signal) => midtermProgress((await getMidtermResults({ signal })).results),
+  },
   upcoming("dl-endterm", "END", "End term", "End term"),
 ];
 

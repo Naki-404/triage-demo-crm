@@ -1,8 +1,9 @@
 """Read-only view of the Deep Learning assignment results for the CRM tab.
 
 The notebooks in `Deep Learning/` write small JSON files into `Deep Learning/artifacts/` (assignment 1) and
-`Deep Learning/assignment2/artifacts/` (assignment 2). This router returns the whitelisted ones as they are;
-it never reads anything else.
+`Deep Learning/assignment2/artifacts/` (assignment 2); `Deep Learning/midterm/tools/export_web.py` writes those of the
+midterm into `Deep Learning/artifacts/midterm/`. This router returns the whitelisted ones as they are; it never reads
+anything else.
 
 Every artifact comes back as its JSON object or `null`. The three reasons for `null` are told apart in the log:
 - the file does not exist: the task has not been run yet, nothing is logged;
@@ -46,6 +47,10 @@ A2_ARTIFACT_DIR = (
 A2_ARTIFACT_NAMES = ("part1", "part2")
 # weights of the two networks (tools/export_web_models.py); the page runs them in the browser
 A2_MODEL_NAMES = ("web_models",)
+# A subfolder of the first one, so the servers need no further mount
+MIDTERM_DIR = ARTIFACT_DIR / "midterm"
+MIDTERM_NAMES = ("results",)
+MIDTERM_MODEL_NAMES = ("models",)
 
 
 @dataclass(frozen=True, slots=True)
@@ -115,3 +120,13 @@ def assignment_2(request: Request, user: User = Depends(ANY_ROLE)) -> dict[str, 
 @router.get("/assignment-2/models")
 def assignment_2_models(request: Request, user: User = Depends(ANY_ROLE)) -> dict[str, Any]:
     return _collect(A2_ARTIFACT_DIR, A2_MODEL_NAMES, request)
+
+
+@router.get("/midterm")
+def midterm(request: Request, user: User = Depends(ANY_ROLE)) -> dict[str, Any]:
+    return _collect(MIDTERM_DIR, MIDTERM_NAMES, request)
+
+
+@router.get("/midterm/models")
+def midterm_models(request: Request, user: User = Depends(ANY_ROLE)) -> dict[str, Any]:
+    return _collect(MIDTERM_DIR, MIDTERM_MODEL_NAMES, request)
